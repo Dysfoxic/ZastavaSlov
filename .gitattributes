@@ -1,0 +1,8 @@
+* text=auto
+*.cs text
+*.md text
+*.asset -text merge=unityyamlmerge
+*.meta -text merge=unityyamlmerge
+*.unity -text merge=unityyamlmerge
+*.bytes binary
+Билды/** -text -diff
