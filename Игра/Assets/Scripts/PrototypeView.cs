@@ -56,6 +56,8 @@ namespace Zastava
         private int speed = 1;
         private int captureStage;
         private string capturePath;
+        private bool captureExpandedCard;
+        private bool captureKeepOpen;
 
         private void Awake()
         {
@@ -76,6 +78,8 @@ namespace Zastava
             int captureOption = Array.IndexOf(args, "-zastava-capture");
             if (captureOption >= 0 && captureOption + 1 < args.Length)
                 capturePath = args[captureOption + 1];
+            captureExpandedCard = Array.IndexOf(args, "-zastava-card") >= 0;
+            captureKeepOpen = Array.IndexOf(args, "-zastava-keep-open") >= 0;
             string profilePath = capturePath == null ? Path.Combine(Application.persistentDataPath, "progress.json")
                 : Path.ChangeExtension(Path.GetFullPath(capturePath), "profile.json");
             progress = new MetaProgress(profilePath);
@@ -104,7 +108,23 @@ namespace Zastava
                     Debug.Log($"ZASTAVA PLAYER: seed={battle.Level.SeedWord}, waves={battle.TotalWaves}, entrances={battle.Entrances.Count}, forms={catalog.FormCount}");
                 }
                 else
+                {
                     PrepareCapture(Array.IndexOf(args, "-zastava-shots") >= 0, showRange);
+                    if (Array.IndexOf(args, "-zastava-preparation") >= 0)
+                        selected = null;
+                    if (captureExpandedCard)
+                    {
+                        battle.Hand.Clear();
+                        battle.Hand.AddRange("КОТЛЕСАМИР".Select(letter => new Tile(letter)));
+                        selected = null;
+                    }
+                    if (Array.IndexOf(args, "-zastava-modifier") >= 0)
+                    {
+                        battle.Hand.Clear();
+                        battle.Hand.AddRange("СТРЕЛЯЮЩАЯ".Select(letter => new Tile(letter)));
+                        selected = null;
+                    }
+                }
             }
         }
 
@@ -225,10 +245,12 @@ namespace Zastava
         private void Update()
         {
             UpdateMobileHud(Screen.safeArea);
+            if (captureExpandedCard && captureStage == 0 && mobileHud != null)
+                captureExpandedCard = !mobileHud.ExpandFirstCardForCapture();
             if (!legacyUi && battle != null && !menu && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (mobileHud != null && mobileHud.IsExpanded)
-                    mobileHud.CloseExpanded();
+                if (mobileHud != null && mobileHud.HasModal)
+                    mobileHud.CloseModal();
                 else if (mobileActionMatch != null || intent != Intent.None)
                     CancelMobileAction();
                 else if (battle.Phase == Phase.Wave)
@@ -258,9 +280,11 @@ namespace Zastava
                 SaveVictory();
             if (capturePath != null)
             {
+                if (captureStage == 44)
+                    Debug.Log("ZASTAVA UI: " + mobileHud?.DescribeForCapture());
                 if (++captureStage == 45)
                     ScreenCapture.CaptureScreenshot(capturePath);
-                if (captureStage == 105)
+                if (captureStage == 105 && !captureKeepOpen)
                     Application.Quit();
             }
         }
@@ -273,7 +297,9 @@ namespace Zastava
             if (safe.width <= 0 || safe.height <= 0)
                 return;
             var oldMatrix = GUI.matrix;
-            Draw(new Rect(0, 0, Screen.width, Screen.height), Ink);
+            bool mobileChrome = battle != null && !menu && !legacyUi && !restartPrompt && !battle.Finished;
+            if (!mobileChrome)
+                Draw(new Rect(0, 0, Screen.width, Screen.height), Ink);
             float safeTop = Screen.height - safe.yMax;
             if (battle != null && !menu)
             {
@@ -283,7 +309,10 @@ namespace Zastava
                 bool enabled = GUI.enabled;
                 GUI.enabled = enabled && !restartPrompt && !battle.Finished;
                 if (mobile)
-                    DrawBattlefield();
+                {
+                    if (mobileHud == null || !mobileHud.IsExpanded)
+                        DrawBattlefield();
+                }
                 else
                 {
                     HandleKeys();
@@ -542,9 +571,9 @@ namespace Zastava
                     SetNotice("Эта клетка занята. Буквы остались в руке.");
                     return;
                 }
-                mobileHud?.AnimateWord(mobileActionMatch, cell);
                 if (battle.BuildFromHand(mobileActionMatch, ActiveReading, cell))
                 {
+                    mobileHud?.AnimateWord(mobileActionMatch, cell);
                     selected = battle.At(cell);
                     mobileActionMatch = null;
                     activeWord = null;

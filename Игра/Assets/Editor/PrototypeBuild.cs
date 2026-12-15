@@ -6,13 +6,14 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Zastava
 {
     public static class PrototypeBuild
     {
         private const string ScenePath = "Assets/Scenes/Outpost.unity";
-        private const string Version = "0.7.0-alpha.1";
+        private const string Version = "0.7.0-alpha.2";
 
         [MenuItem("Застава слов/Проверить прототип")]
         public static void Verify()
@@ -560,6 +561,13 @@ namespace Zastava
                     && mobile.Board.y >= mobile.BoardViewport.y && mobile.Board.yMax <= mobile.BoardViewport.yMax
                     && mobile.TileSize >= 38, $"Мобильные зоны и плитки укладываются при {size.Item1}×{size.Item2}");
             }
+            var dpiScaled = new BattleLayout(390, 844, false, true, 1.5f);
+            Check(Mathf.Approximately(dpiScaled.Width * dpiScaled.Scale, 390)
+                && Mathf.Approximately(dpiScaled.Height * dpiScaled.Scale, 844)
+                && dpiScaled.TileSize * dpiScaled.Scale >= 38 && dpiScaled.TileSize * dpiScaled.Scale <= 48
+                && dpiScaled.BoardViewport.yMax <= dpiScaled.Cards.y
+                && dpiScaled.Cards.yMax <= dpiScaled.Dock.y,
+                "UI Toolkit DPI scale preserves physical hand size and vertical zones");
         }
 
         private static void VerifyMobileHand(WordCatalog catalog)
@@ -603,11 +611,12 @@ namespace Zastava
             var bridgeReading = bridge.Word.readings.First(reading => reading.IsBuilding);
             Check(!game.BuildFromHand(bridge, bridgeReading, occupied) && game.Hand.SequenceEqual(staleHand),
                 "Отменённое размещение сохраняет все исходные плитки");
-            Check(game.ReorderHandTile(0, 4) && !game.BuildFromHand(bridge, bridgeReading, occupied)
-                && game.Hand.Contains(staleHand[0]) && game.UndoHandReorder(),
-                "Устаревшая карточка после перестановки не расходует плитки");
             var validCell = Enumerable.Range(0, Battle.Width).SelectMany(x => Enumerable.Range(0, Battle.Height)
                 .Select(y => new Vector2Int(x, y))).First(game.CanPlace);
+            Check(game.ReorderHandTile(0, 4) && game.CanPlace(validCell)
+                && !game.BuildFromHand(bridge, bridgeReading, validCell)
+                && game.Hand.Count == staleHand.Length && staleHand.All(game.Hand.Contains) && game.UndoHandReorder(),
+                "Устаревшая карточка после перестановки не расходует плитки");
             Check(game.BuildFromHand(bridge, bridgeReading, validCell) && game.Hand.Count == 1
                 && ReferenceEquals(game.Hand[0], staleHand[0])
                 && game.At(validCell).Letter == 'М', "Успешное размещение расходует точные буквы и сохраняет первую букву здания");
@@ -783,6 +792,7 @@ namespace Zastava
         {
             Verify();
             Configure();
+            EnsureMobilePanelSettings();
             if (!File.Exists(ScenePath))
             {
                 Directory.CreateDirectory("Assets/Scenes");
@@ -806,6 +816,32 @@ namespace Zastava
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Ошибка сборки Windows: " + report.summary.result);
             Debug.Log($"ZASTAVA BUILD: {report.summary.outputPath}, {report.summary.totalSize} bytes.");
+        }
+
+        private static void EnsureMobilePanelSettings()
+        {
+            const string resources = "Assets/Resources";
+            const string textPath = resources + "/ZastavaPanelTextSettings.asset";
+            const string panelPath = resources + "/ZastavaMobilePanelSettings.asset";
+            Directory.CreateDirectory(resources);
+            var text = AssetDatabase.LoadAssetAtPath<PanelTextSettings>(textPath);
+            if (text == null)
+            {
+                text = ScriptableObject.CreateInstance<PanelTextSettings>();
+                text.name = "Zastava Panel Text Settings";
+                AssetDatabase.CreateAsset(text, textPath);
+            }
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(panelPath);
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                panel.name = "Zastava Mobile Panel Settings";
+                AssetDatabase.CreateAsset(panel, panelPath);
+            }
+            panel.textSettings = text;
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            EditorUtility.SetDirty(panel);
+            AssetDatabase.SaveAssets();
         }
 
         private static void Configure()

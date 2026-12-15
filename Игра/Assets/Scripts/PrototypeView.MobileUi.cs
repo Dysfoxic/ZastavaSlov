@@ -28,7 +28,7 @@ namespace Zastava
             private readonly PrototypeView owner;
             private readonly UIDocument document;
             private readonly PanelSettings settings;
-            private readonly VisualElement root, header, mapRegion, cardsRegion, cardsRow, dock, handViewport;
+            private readonly VisualElement root, contentRoot, header, mapRegion, cardsRegion, cardsRow, dock, handViewport;
             private readonly VisualElement inspector, overlay, expandedCardLayer, letterShop;
             private readonly VisualElement dragGhost;
             private readonly Label woodLabel, goldLabel, waveLabel, handLabel, cardCountLabel, statusLabel;
@@ -53,6 +53,8 @@ namespace Zastava
             private PlayedWord pressedSpell;
             private Vector2 pressPoint, lastPoint;
             private bool pointerHeld, moved;
+            private bool pointerCapturedByUi;
+            private int suppressWorldClickFrame = -1;
             private VisualElement expandedCard;
             private HandWordMatch expandedMatch;
             private int expandedCardIndex;
@@ -67,49 +69,57 @@ namespace Zastava
             private HandWordMatch lastPendingMatch;
             private Structure drawnInspectorFor;
 
-            private static readonly Color Ink = new Color32(23, 33, 30, 255);
-            private static readonly Color Panel = new Color32(31, 44, 39, 248);
-            private static readonly Color PanelLight = new Color32(53, 69, 61, 255);
-            private static readonly Color Paper = new Color32(239, 234, 212, 255);
-            private static readonly Color Muted = new Color32(178, 190, 177, 255);
-            private static readonly Color Amber = new Color32(237, 191, 110, 255);
-            private static readonly Color Green = new Color32(160, 209, 146, 255);
-            private static readonly Color Blue = new Color32(136, 204, 207, 255);
-            private static readonly Color Red = new Color32(235, 143, 111, 255);
+            private static readonly Color Ink = (Color)new Color32(23, 33, 30, 255);
+            private static readonly Color Panel = (Color)new Color32(31, 44, 39, 248);
+            private static readonly Color PanelLight = (Color)new Color32(53, 69, 61, 255);
+            private static readonly Color Paper = (Color)new Color32(239, 234, 212, 255);
+            private static readonly Color Muted = (Color)new Color32(178, 190, 177, 255);
+            private static readonly Color Amber = (Color)new Color32(237, 191, 110, 255);
+            private static readonly Color Green = (Color)new Color32(160, 209, 146, 255);
+            private static readonly Color Blue = (Color)new Color32(136, 204, 207, 255);
+            private static readonly Color Red = (Color)new Color32(235, 143, 111, 255);
 
             public MobileHud(PrototypeView view)
             {
                 owner = view;
                 var uiObject = new GameObject("Mobile first UI Toolkit");
+                uiObject.SetActive(false);
                 uiObject.transform.SetParent(view.transform, false);
-                settings = ScriptableObject.CreateInstance<PanelSettings>();
-                settings.name = "Zastava Mobile Panel";
+                settings = Resources.Load<PanelSettings>("ZastavaMobilePanelSettings");
+                if (settings == null)
+                    settings = ScriptableObject.CreateInstance<PanelSettings>();
+                settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+                settings.scale = 1;
+                settings.sortingOrder = 1000;
                 document = uiObject.AddComponent<UIDocument>();
                 document.panelSettings = settings;
                 document.sortingOrder = 10;
+                uiObject.SetActive(true);
                 root = document.rootVisualElement;
                 root.name = "mobile-root";
                 root.pickingMode = PickingMode.Ignore;
-                root.style.position = Position.Absolute;
-                root.style.left = 0;
-                root.style.top = 0;
-                root.style.right = 0;
-                root.style.bottom = 0;
+                root.style.position = Position.Relative;
+                root.style.flexGrow = 1;
+                root.style.width = Length.Percent(100);
+                root.style.height = Length.Percent(100);
                 root.style.backgroundColor = Color.clear;
                 root.style.display = DisplayStyle.None;
+                contentRoot = new VisualElement { name = "safe-area-content" };
+                contentRoot.style.position = Position.Absolute;
+                root.Add(contentRoot);
 
-                header = AddPanel(root, "mobile-header", Panel);
-                mapRegion = AddPanel(root, "mobile-map-hit-area", Color.clear);
+                header = AddPanel(contentRoot, "mobile-header", Panel);
+                mapRegion = AddPanel(contentRoot, "mobile-map-hit-area", Color.clear);
                 mapRegion.pickingMode = PickingMode.Ignore;
-                cardsRegion = AddPanel(root, "word-card-strip", new Color32(29, 42, 36, 245));
+                cardsRegion = AddPanel(contentRoot, "word-card-strip", (Color)new Color32(29, 42, 36, 245));
                 cardsRow = new VisualElement { name = "word-card-row", pickingMode = PickingMode.Ignore };
                 cardsRow.style.position = Position.Absolute;
                 cardsRow.style.top = 0;
                 cardsRow.style.bottom = 0;
                 cardsRegion.Add(cardsRow);
-                dock = AddPanel(root, "letter-hand-dock", Panel);
-                inspector = AddPanel(root, "structure-inspector", Panel);
-                overlay = AddPanel(root, "mobile-modal-shade", new Color(0.03f, 0.05f, 0.04f, 0.78f));
+                dock = AddPanel(contentRoot, "letter-hand-dock", Panel);
+                inspector = AddPanel(contentRoot, "structure-inspector", Panel);
+                overlay = AddPanel(contentRoot, "mobile-modal-shade", new Color(0.03f, 0.05f, 0.04f, 0.78f));
                 overlay.style.display = DisplayStyle.None;
                 overlay.pickingMode = PickingMode.Ignore;
                 expandedCardLayer = new VisualElement { name = "expanded-card-layer" };
@@ -118,7 +128,7 @@ namespace Zastava
                 letterShop = AddPanel(overlay, "letter-shop", Panel);
                 letterShop.style.display = DisplayStyle.None;
                 letterShop.pickingMode = PickingMode.Position;
-                dragGhost = AddPanel(root, "drag-ghost", new Color32(238, 224, 185, 245));
+                dragGhost = AddPanel(contentRoot, "drag-ghost", (Color)new Color32(238, 224, 185, 245));
                 dragGhost.style.display = DisplayStyle.None;
                 dragGhost.pickingMode = PickingMode.Ignore;
 
@@ -164,17 +174,17 @@ namespace Zastava
             private void BuildHeaderButtons()
             {
                 AddButton(header, "menu-button", "Меню", () => owner.restartPrompt = true,
-                    new Color32(49, 63, 56, 255), Paper);
+                    (Color)new Color32(49, 63, 56, 255), Paper);
                 AddButton(header, "wave-button", "Начать волну", owner.LaunchWave,
                     Amber, Ink);
                 AddButton(header, "pause-button", "Пауза", () => owner.paused = !owner.paused,
-                    new Color32(49, 63, 56, 255), Paper);
+                    (Color)new Color32(49, 63, 56, 255), Paper);
                 AddButton(header, "speed-button", "1×", () => owner.speed = owner.speed == 1 ? 2 : 1,
-                    new Color32(49, 63, 56, 255), Paper);
+                    (Color)new Color32(49, 63, 56, 255), Paper);
                 AddButton(header, "spell-reserve", "Заклинания 0/2", () => { },
-                    new Color32(49, 63, 56, 255), Blue);
+                    (Color)new Color32(49, 63, 56, 255), Blue);
                 AddButton(header, "summary-button", "Сводка", () => ShowSummary(),
-                    new Color32(49, 63, 56, 255), Paper);
+                    (Color)new Color32(49, 63, 56, 255), Paper);
             }
 
             private void BuildDockButtons()
@@ -256,10 +266,8 @@ namespace Zastava
                 layout = value;
                 safe = safeArea;
                 float topInset = Screen.height - safeArea.yMax;
-                root.style.left = safeArea.x;
-                root.style.top = topInset;
-                root.style.width = safeArea.width;
-                root.style.height = safeArea.height;
+                SetRect(contentRoot, safeArea.x / value.Scale, topInset / value.Scale,
+                    safeArea.width / value.Scale, safeArea.height / value.Scale);
                 Place(header, value.Header);
                 Place(mapRegion, value.BoardViewport);
                 Place(cardsRegion, value.Cards);
@@ -272,6 +280,20 @@ namespace Zastava
                 SetButton("menu-button", new Rect(value.Width - 76, 8, 68, 34));
                 if (value.Width < 600)
                 {
+                    waveLabel.style.left = 180;
+                    waveLabel.style.width = Mathf.Max(92, value.Width - 264);
+                    waveLabel.style.fontSize = 12;
+                    SetButton("spell-reserve", new Rect(8, 43, 88, 31));
+                    SetButton("summary-button", new Rect(102, 43, 76, 31));
+                    SetButton("wave-button", new Rect(184, 43, value.Width - 192, 34));
+                    SetButton("pause-button", new Rect(184, 43, 76, 34));
+                    SetButton("speed-button", new Rect(264, 43, 42, 34));
+                }
+                else if (value.Width < 1280)
+                {
+                    waveLabel.style.left = 180;
+                    waveLabel.style.width = value.Width - 264;
+                    waveLabel.style.fontSize = 12;
                     SetButton("spell-reserve", new Rect(8, 43, 88, 31));
                     SetButton("summary-button", new Rect(102, 43, 76, 31));
                     SetButton("wave-button", new Rect(184, 43, value.Width - 192, 34));
@@ -280,6 +302,7 @@ namespace Zastava
                 }
                 else
                 {
+                    waveLabel.style.fontSize = 15;
                     SetButton("wave-button", new Rect(value.Width - 166, 45, 158, 34));
                     SetButton("pause-button", new Rect(value.Width - 124, 45, 78, 34));
                     SetButton("speed-button", new Rect(value.Width - 42, 45, 34, 34));
@@ -334,9 +357,9 @@ namespace Zastava
                     int index = matches.FindIndex(entry => entry.Key == match.Key);
                     if (index < 0) continue;
                     element.style.left = 8 + index * 94;
-                    element.style.top = 13;
+                    element.style.top = 18;
                     element.style.width = 112;
-                    element.style.height = height - 14;
+                    element.style.height = height - 20;
                 }
                 float total = Mathf.Max(0, matches.Count * 94 + 18 - contentWidth);
                 cardsOffset = Mathf.Clamp(cardsOffset, 0, total);
@@ -344,11 +367,19 @@ namespace Zastava
 
             private void PositionInspector(BattleLayout value, float contentWidth, float contentX)
             {
+                if (owner.mobileActionMatch != null)
+                {
+                    inspector.style.display = DisplayStyle.Flex;
+                    SetRect(inspector, new Rect(contentX, value.Cards.y, contentWidth, value.Inspector.height));
+                    drawnInspectorFor = null;
+                    return;
+                }
                 bool show = owner.selected != null && owner.mobileActionMatch == null && !owner.battle.Finished;
                 inspector.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!show)
                 {
                     lastPendingTarget = null;
+                    lastPendingMatch = null;
                     drawnInspectorFor = null;
                     inspector.Clear();
                     foreach (var name in new[] { "inspector-close", "move-building", "field-words" })
@@ -359,14 +390,14 @@ namespace Zastava
                 SetButton("inspector-close", new Rect(contentWidth - 86, 7, 78, 30));
                 SetButton("move-building", new Rect(8, value.Inspector.height - 40, contentWidth * 0.45f, 32));
                 SetButton("field-words", new Rect(contentWidth * 0.48f, value.Inspector.height - 40, contentWidth * 0.48f, 32));
-                if (drawnInspectorFor == owner.selected)
+                if (drawnInspectorFor == owner.selected && inspector.Q<Label>("inspector-title") != null)
                     return;
                 drawnInspectorFor = owner.selected;
                 inspector.Clear();
                 inspector.Add(FindButton("inspector-close"));
                 var nameLabel = Label(inspector, "inspector-title", owner.selected.Name, 20, Paper, true);
                 SetRect(nameLabel, new Rect(12, 42, contentWidth - 24, 30));
-                var summary = new Label($"ХП {owner.Number(owner.selected.Hp)}/{owner.Number(owner.battle.MaxHp(owner.selected))}")
+                var summary = new Label($"ХП {Number(owner.selected.Hp)}/{Number(owner.battle.MaxHp(owner.selected))}")
                     { name = "inspector-health", pickingMode = PickingMode.Ignore };
                 summary.style.position = Position.Relative;
                 summary.style.color = Green;
@@ -376,7 +407,7 @@ namespace Zastava
                 inspector.Add(summary);
                 if (owner.selected.IsTower)
                 {
-                    var attack = new Label($"Урон {owner.Number(owner.battle.Damage(owner.selected))} · радиус {owner.Number(owner.battle.AttackRange(owner.selected))} кл.")
+                    var attack = new Label($"Урон {Number(owner.battle.Damage(owner.selected))} · радиус {Number(owner.battle.AttackRange(owner.selected))} кл.")
                         { pickingMode = PickingMode.Ignore };
                     attack.style.position = Position.Relative;
                     attack.style.color = Muted;
@@ -467,7 +498,34 @@ namespace Zastava
 
             public bool IsExpanded => expandedCard != null;
             public bool BlocksMapInput => overlay.style.display == DisplayStyle.Flex;
+            public bool SuppressWorldInput => pointerCapturedByUi || suppressWorldClickFrame == Time.frameCount;
+            public bool HasModal => overlay.style.display == DisplayStyle.Flex;
             public void CloseExpanded() => HideExpanded(true);
+
+            public void CloseModal()
+            {
+                if (expandedCard != null)
+                    HideExpanded(true);
+                else
+                    HideOverlay();
+            }
+
+            public bool IsMapPoint(Vector2 panelPoint) => IsVisibleInHierarchy(mapRegion)
+                && mapRegion.worldBound.Contains(panelPoint);
+
+            public bool IsSpellReservePoint(Vector2 panelPoint)
+            {
+                var button = FindButton("spell-reserve");
+                return IsVisibleInHierarchy(button) && button.worldBound.Contains(panelPoint);
+            }
+
+            public Vector2 PanelToRoot(Vector2 panelPoint) => contentRoot.WorldToLocal(panelPoint);
+
+            public Vector2 ScreenToPanel(Vector2 topLeftScreenPoint)
+            {
+                var panel = root.panel;
+                return panel == null ? topLeftScreenPoint : RuntimePanelUtils.ScreenToPanel(panel, topLeftScreenPoint);
+            }
 
             public void ResetForBattle()
             {
@@ -489,6 +547,8 @@ namespace Zastava
             public void Tick(BattleLayout current, Rect safeArea)
             {
                 if (owner.battle == null) return;
+                if (!Mathf.Approximately(settings.scale, current.Scale))
+                    settings.scale = current.Scale;
                 SetLayout(current, safeArea);
                 UpdateStateLabels();
                 if (handRevision != owner.battle.HandRevision || renderedPhase != (int)owner.battle.Phase)
@@ -509,6 +569,8 @@ namespace Zastava
                 handLabel.text = owner.battle.Phase == Phase.Wave
                     ? $"ЗАКЛИНАНИЯ  {owner.battle.Spells.Count}/2"
                     : $"БУКВЫ  {owner.battle.Hand.Count}/{owner.battle.HandLimit}";
+                bool selected = owner.selected != null && owner.mobileActionMatch == null;
+                bool act = owner.mobileActionMatch != null;
                 var spellButton = FindButton("spell-reserve");
                 spellButton.style.display = owner.battle.Phase == Phase.Preparation ? DisplayStyle.Flex : DisplayStyle.None;
                 FindButton("wave-button").style.display = owner.battle.Phase == Phase.Preparation ? DisplayStyle.Flex : DisplayStyle.None;
@@ -528,11 +590,9 @@ namespace Zastava
                 }
                 foreach (var entry in spellCards)
                 {
-                    Color border = owner.armedSpell == entry.Value ? Amber : new Color32(185, 174, 143, 255);
+                    Color border = owner.armedSpell == entry.Value ? Amber : (Color)new Color32(185, 174, 143, 255);
                     entry.Key.style.borderTopColor = border;
                 }
-                bool selected = owner.selected != null && owner.mobileActionMatch == null;
-                bool act = owner.mobileActionMatch != null;
                 dock.style.display = selected || act ? DisplayStyle.None : DisplayStyle.Flex;
                 cardsRegion.style.display = selected || act ? DisplayStyle.None : DisplayStyle.Flex;
                 inspector.style.display = selected ? DisplayStyle.Flex : DisplayStyle.None;
@@ -561,7 +621,7 @@ namespace Zastava
                 {
                     var health = inspector.Q<Label>("inspector-health");
                     if (health != null)
-                        health.text = $"ХП {owner.Number(owner.selected.Hp)}/{owner.Number(owner.battle.MaxHp(owner.selected))}";
+                        health.text = $"ХП {Number(owner.selected.Hp)}/{Number(owner.battle.MaxHp(owner.selected))}";
                 }
             }
 
@@ -666,7 +726,7 @@ namespace Zastava
                 cardsRow.Add(card);
                 var role = match.Word.readings.Length > 1 ? $"{match.Word.readings.Length} разбора" : match.Word.readings[0].label;
                 card.Q<Label>("card-role").text = role;
-                int bonus = owner.battle.LetterDamage(match.Word.word);
+                float bonus = owner.battle.LetterDamage(match.Word.word);
                 card.Q<Label>("card-cost").text = bonus > 0 ? $"{match.Word.price} очк. · +{bonus}" : $"{match.Word.price} очк.";
             }
 
@@ -674,7 +734,7 @@ namespace Zastava
             {
                 var card = new VisualElement { pickingMode = PickingMode.Position };
                 card.style.position = Position.Absolute;
-                card.style.backgroundColor = new Color32(225, 219, 194, 255);
+                card.style.backgroundColor = (Color)new Color32(225, 219, 194, 255);
                 card.style.borderTopLeftRadius = 8;
                 card.style.borderTopRightRadius = 8;
                 card.style.borderBottomLeftRadius = 8;
@@ -683,10 +743,10 @@ namespace Zastava
                 card.style.borderLeftWidth = 2;
                 card.style.borderRightWidth = 2;
                 card.style.borderBottomWidth = 3;
-                card.style.borderTopColor = new Color32(252, 246, 223, 255);
-                card.style.borderLeftColor = new Color32(185, 174, 143, 255);
-                card.style.borderRightColor = new Color32(166, 155, 128, 255);
-                card.style.borderBottomColor = new Color32(129, 116, 93, 255);
+                card.style.borderTopColor = (Color)new Color32(252, 246, 223, 255);
+                card.style.borderLeftColor = (Color)new Color32(185, 174, 143, 255);
+                card.style.borderRightColor = (Color)new Color32(166, 155, 128, 255);
+                card.style.borderBottomColor = (Color)new Color32(129, 116, 93, 255);
                 Color accent = TypeColor(reading);
                 var stripe = AddPanel(card, "card-stripe", accent);
                 SetRect(stripe, new Rect(0, 0, 5, 65));
@@ -695,10 +755,10 @@ namespace Zastava
                 var title = Label(card, "card-title", word.word, 14, Ink, true);
                 title.style.unityTextAlign = TextAnchor.MiddleLeft;
                 SetRect(title, new Rect(29, 3, 76, 21));
-                var role = Label(card, "card-role", reading.label, 9, new Color32(73, 82, 71, 255), false);
+                var role = Label(card, "card-role", reading.label, 9, (Color)new Color32(73, 82, 71, 255), false);
                 role.style.unityTextAlign = TextAnchor.MiddleLeft;
                 SetRect(role, new Rect(8, 27, 96, 15));
-                var cost = Label(card, "card-cost", $"{word.price} очк.", 10, new Color32(83, 73, 53, 255), true);
+                var cost = Label(card, "card-cost", $"{word.price} очк.", 10, (Color)new Color32(83, 73, 53, 255), true);
                 cost.style.unityTextAlign = TextAnchor.MiddleLeft;
                 SetRect(cost, new Rect(8, 42, 96, 15));
 
@@ -775,11 +835,11 @@ namespace Zastava
                 : reading.kind == "harvester" ? "▲" : reading.kind == "adjective" ? "◆"
                 : reading.kind == "participle" ? "✦" : "✧";
 
-            private static Color TypeColor(Reading reading) => reading.kind == "tower" ? new Color32(188, 130, 73, 255)
-                : reading.kind == "harvester" ? new Color32(92, 151, 99, 255)
-                : reading.kind == "adjective" ? new Color32(89, 143, 177, 255)
-                : reading.kind == "participle" ? new Color32(150, 103, 166, 255)
-                : new Color32(204, 169, 91, 255);
+            private static Color TypeColor(Reading reading) => reading.kind == "tower" ? (Color)new Color32(188, 130, 73, 255)
+                : reading.kind == "harvester" ? (Color)new Color32(92, 151, 99, 255)
+                : reading.kind == "adjective" ? (Color)new Color32(89, 143, 177, 255)
+                : reading.kind == "participle" ? (Color)new Color32(150, 103, 166, 255)
+                : (Color)new Color32(204, 169, 91, 255);
 
             private void RenderHand()
             {
@@ -812,7 +872,7 @@ namespace Zastava
                     stone.style.top = y;
                     stone.style.width = tile;
                     stone.style.height = tile;
-                    stone.style.backgroundColor = new Color32(221, 216, 198, 255);
+                    stone.style.backgroundColor = (Color)new Color32(221, 216, 198, 255);
                     stone.style.borderTopLeftRadius = 8;
                     stone.style.borderTopRightRadius = 8;
                     stone.style.borderBottomLeftRadius = 8;
@@ -821,16 +881,16 @@ namespace Zastava
                     stone.style.borderLeftWidth = 2;
                     stone.style.borderRightWidth = 2;
                     stone.style.borderBottomWidth = 4;
-                    stone.style.borderTopColor = new Color32(250, 245, 225, 255);
-                    stone.style.borderLeftColor = new Color32(187, 180, 161, 255);
-                    stone.style.borderRightColor = new Color32(169, 161, 144, 255);
-                    stone.style.borderBottomColor = new Color32(128, 119, 101, 255);
+                    stone.style.borderTopColor = (Color)new Color32(250, 245, 225, 255);
+                    stone.style.borderLeftColor = (Color)new Color32(187, 180, 161, 255);
+                    stone.style.borderRightColor = (Color)new Color32(169, 161, 144, 255);
+                    stone.style.borderBottomColor = (Color)new Color32(128, 119, 101, 255);
                     bool highlighted = highlightedTiles.Contains(tileData);
-                    stone.style.borderTopColor = highlighted ? Amber : new Color32(250, 245, 225, 255);
-                    stone.style.borderLeftColor = highlighted ? Amber : new Color32(187, 180, 161, 255);
-                    stone.style.borderRightColor = highlighted ? Amber : new Color32(169, 161, 144, 255);
+                    stone.style.borderTopColor = highlighted ? Amber : (Color)new Color32(250, 245, 225, 255);
+                    stone.style.borderLeftColor = highlighted ? Amber : (Color)new Color32(187, 180, 161, 255);
+                    stone.style.borderRightColor = highlighted ? Amber : (Color)new Color32(169, 161, 144, 255);
                     if (highlighted)
-                        stone.style.backgroundColor = new Color32(242, 228, 185, 255);
+                        stone.style.backgroundColor = (Color)new Color32(242, 228, 185, 255);
                     var glyph = Label(stone, "letter-glyph", tileData.Letter.ToString(), Mathf.Clamp(Mathf.RoundToInt(tile * 0.53f), 18, 26), Ink, true);
                     glyph.style.position = Position.Absolute;
                     glyph.style.left = 0;
@@ -885,20 +945,27 @@ namespace Zastava
                 title.style.fontSize = 23;
                 title.style.width = Mathf.Max(120, expandedCard.resolvedStyle.width - 150);
                 expandedCard.Q<Label>("card-icon").style.fontSize = 25;
+                var close = expandedCard.Q<VisualElement>("detail-close");
+                close.style.position = Position.Absolute;
+                close.style.right = 6;
+                close.style.top = 4;
                 var detail = expandedCard.Q<VisualElement>("card-detail");
                 detail.style.display = DisplayStyle.Flex;
+                expandedCard.Q<Label>("detail-definition").style.display = DisplayStyle.None;
                 expandedCard.Q<VisualElement>("card-stripe").style.height = 42;
                 expandedCard.Q<Label>("card-role").text = reading.label;
                 expandedCard.Q<Label>("card-role").style.fontSize = 13;
-                int bonus = owner.battle.LetterDamage(expandedMatch.Word.word);
+                float bonus = owner.battle.LetterDamage(expandedMatch.Word.word);
                 expandedCard.Q<Label>("card-cost").text = bonus > 0
-                    ? $"Цена {expandedMatch.Word.price} очк. · бонус плиток +{bonus}" : $"Цена {expandedMatch.Word.price} очк.";
+                    ? $"Цена {expandedMatch.Word.price} очк. · бонус плиток +{bonus:0.#}" : $"Цена {expandedMatch.Word.price} очк.";
                 expandedCard.Q<Label>("card-cost").style.fontSize = 12;
                 expandedCard.Q<Label>("detail-definition").text = owner.catalog.definitions[reading.definition].text;
                 expandedCard.Q<Label>("reading-label").text = $"Разбор {readingIndex + 1}/{expandedMatch.Word.readings.Length} · {reading.label}";
                 var scroll = expandedCard.Q<ScrollView>("detail-scroll");
                 scroll.Clear();
                 AddSection(scroll, "Толкование", owner.catalog.definitions[reading.definition].text);
+                AddSection(scroll, "Цена и улучшения букв", string.Join(" · ", expandedMatch.Tiles.Select(tile =>
+                    $"{tile.Letter}: {owner.catalog.Price(tile.Letter)}◆ +{owner.battle.LetterBonus(tile.Letter)}")));
                 if (reading.damage > 0 || reading.health > 0)
                 {
                     string stats = reading.damage > 0 && reading.health > 0
@@ -945,7 +1012,7 @@ namespace Zastava
             {
                 var heading = new Label(title) { pickingMode = PickingMode.Ignore };
                 heading.style.position = Position.Relative;
-                heading.style.color = new Color32(106, 83, 51, 255);
+                heading.style.color = (Color)new Color32(106, 83, 51, 255);
                 heading.style.fontSize = 12;
                 heading.style.unityFontStyleAndWeight = FontStyle.Bold;
                 heading.style.marginTop = 8;
@@ -989,7 +1056,7 @@ namespace Zastava
                 overlay.Clear();
                 overlay.style.display = DisplayStyle.Flex;
                 overlay.pickingMode = PickingMode.Position;
-                var panel = AddPanel(overlay, "information-card", new Color32(232, 225, 201, 255));
+                var panel = AddPanel(overlay, "information-card", (Color)new Color32(232, 225, 201, 255));
                 float width = Mathf.Min(layout.Width - 24, 560);
                 float height = Mathf.Min(layout.Height - 44, 440);
                 SetRect(panel, new Rect((layout.Width - width) / 2, (layout.Height - height) / 2, width, height));
@@ -1031,7 +1098,7 @@ namespace Zastava
                 overlay.pickingMode = PickingMode.Position;
                 float width = Mathf.Min(layout.Width - 20, 560);
                 float height = Mathf.Min(layout.Height - 28, 520);
-                var panel = AddPanel(overlay, "letter-shop-card", new Color32(232, 225, 201, 255));
+                var panel = AddPanel(overlay, "letter-shop-card", (Color)new Color32(232, 225, 201, 255));
                 SetRect(panel, new Rect((layout.Width - width) / 2, (layout.Height - height) / 2, width, height));
                 var title = Label(panel, "letter-shop-title", "Улучшение букв", 20, Ink, true);
                 SetRect(title, new Rect(12, 8, width - 64, 34));
@@ -1072,7 +1139,7 @@ namespace Zastava
             {
                 foreach (var entry in cardMatches)
                 {
-                    int bonus = owner.battle.LetterDamage(entry.Value.Word.word);
+                    float bonus = owner.battle.LetterDamage(entry.Value.Word.word);
                     entry.Key.Q<Label>("card-cost").text = bonus > 0
                         ? $"{entry.Value.Word.price} очк. · +{bonus}" : $"{entry.Value.Word.price} очк.";
                 }
@@ -1103,7 +1170,7 @@ namespace Zastava
                 highlightedTiles.UnionWith(match.Tiles);
                 foreach (var tile in match.Tiles)
                     if (tileViews.TryGetValue(tile, out var view))
-                        view.style.backgroundColor = new Color32(242, 228, 185, 255);
+                        view.style.backgroundColor = (Color)new Color32(242, 228, 185, 255);
                 expandedCardIndex = matches.FindIndex(entry => entry.Key == match.Key);
                 readingIndex = 0;
                 expandedFrom = ToRootLocal(card.worldBound);
@@ -1124,10 +1191,24 @@ namespace Zastava
                 expanding = true;
             }
 
+            public bool ExpandFirstCardForCapture()
+            {
+                if (matches.Count == 0) return false;
+                Expand(matches[0]);
+                return expandedCard != null;
+            }
+
+            public string DescribeForCapture() =>
+                $"panel={root.panel != null}, settings={settings != null}, display={root.resolvedStyle.display}, "
+                + $"screen={Screen.width}x{Screen.height}, root={root.layout}/{root.worldBound}/{root.resolvedStyle.width}x{root.resolvedStyle.height}, "
+                + $"panelRoot={root.panel?.visualTree.layout}/{root.panel?.visualTree.worldBound}, content={contentRoot.layout}/{contentRoot.worldBound}, header={header.worldBound}/{header.resolvedStyle.display}, "
+                + $"cards={cardsRegion.worldBound}/{cardsRegion.resolvedStyle.display}, dock={dock.worldBound}/{dock.resolvedStyle.display}";
+
             private Rect ToRootLocal(Rect panelRect)
             {
-                Vector2 rootOffset = root.worldBound.position;
-                return new Rect(panelRect.x - rootOffset.x, panelRect.y - rootOffset.y, panelRect.width, panelRect.height);
+                Vector2 topLeft = contentRoot.WorldToLocal(panelRect.position);
+                Vector2 bottomRight = contentRoot.WorldToLocal(panelRect.position + panelRect.size);
+                return Rect.MinMaxRect(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
             }
 
             private void HideExpanded(bool animate)
@@ -1144,7 +1225,7 @@ namespace Zastava
                 expandedMatch = null;
                 highlightedTiles.Clear();
                 foreach (var view in tileViews.Values)
-                    view.style.backgroundColor = new Color32(221, 216, 198, 255);
+                    view.style.backgroundColor = (Color)new Color32(221, 216, 198, 255);
                 expanding = false;
                 overlay.style.display = DisplayStyle.None;
                 overlay.pickingMode = PickingMode.Ignore;
@@ -1191,7 +1272,7 @@ namespace Zastava
                     flyer.style.position = Position.Absolute;
                     flyer.style.width = Mathf.Max(25, bounds.width);
                     flyer.style.height = Mathf.Max(25, bounds.height);
-                    flyer.style.backgroundColor = new Color32(221, 216, 198, 255);
+                    flyer.style.backgroundColor = (Color)new Color32(221, 216, 198, 255);
                     flyer.style.borderTopLeftRadius = 8;
                     flyer.style.borderTopRightRadius = 8;
                     flyer.style.borderBottomLeftRadius = 8;
@@ -1202,10 +1283,10 @@ namespace Zastava
                     glyph.style.right = 0;
                     glyph.style.top = 0;
                     glyph.style.bottom = 0;
-                    root.Add(flyer);
+                    contentRoot.Add(flyer);
                     Vector2 from = bounds.center;
                     Vector2 cell = owner.CellToPanel(destination);
-                    var startOffset = root.worldBound.position;
+                    var startOffset = contentRoot.worldBound.position;
                     Vector2 to = cell - startOffset;
                     flyingTiles.Add(new FlyingTile { Element = flyer, From = from, To = to, Started = Time.unscaledTime });
                 }
@@ -1219,20 +1300,32 @@ namespace Zastava
                     var point = PanelPoint(touch.position);
                     if (touch.phase == TouchPhase.Began) BeginPointer(point);
                     else if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary) MovePointer(point);
-                    else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) EndPointer(point);
+                    else if (touch.phase == TouchPhase.Ended)
+                    {
+                        MovePointer(point);
+                        EndPointer(point);
+                    }
+                    else if (touch.phase == TouchPhase.Canceled)
+                        CancelPointer();
                     return;
                 }
                 var mouse = PanelPoint(Input.mousePosition);
                 if (Input.GetMouseButtonDown(0)) BeginPointer(mouse);
                 if (Input.GetMouseButton(0)) MovePointer(mouse);
-                if (Input.GetMouseButtonUp(0)) EndPointer(mouse);
+                if (Input.GetMouseButtonUp(0))
+                {
+                    MovePointer(mouse);
+                    EndPointer(mouse);
+                }
             }
 
-            private static Vector2 PanelPoint(Vector2 bottomLeft) => new Vector2(bottomLeft.x, Screen.height - bottomLeft.y);
+            private Vector2 PanelPoint(Vector2 bottomLeft) => ScreenToPanel(
+                new Vector2(bottomLeft.x, Screen.height - bottomLeft.y));
 
             private void BeginPointer(Vector2 point)
             {
                 pointerHeld = true;
+                pointerCapturedByUi = false;
                 moved = false;
                 pressPoint = lastPoint = point;
                 pressedElement = null;
@@ -1243,61 +1336,84 @@ namespace Zastava
                 if (owner.selected != null && inspector.worldBound.Contains(point))
                 {
                     pressedElement = FindButtonAt(point);
-                    if (pressedElement != null) pointerKind = PointerKind.Button;
+                    if (pressedElement != null)
+                    {
+                        pointerKind = PointerKind.Button;
+                        pointerCapturedByUi = true;
+                    }
                     return;
                 }
                 if (overlay.style.display == DisplayStyle.Flex)
                 {
                     pressedElement = FindButtonAt(point);
                     pointerKind = pressedElement == null ? PointerKind.Button : PointerKind.Button;
+                    pointerCapturedByUi = true;
                     return;
                 }
                 pressedElement = FindButtonAt(point);
                 if (pressedElement != null)
                 {
                     pointerKind = PointerKind.Button;
+                    pointerCapturedByUi = true;
                     return;
                 }
                 foreach (var entry in cardMatches.Reverse())
                 {
-                    if (!entry.Key.worldBound.Contains(point)) continue;
+                    if (!IsVisibleInHierarchy(entry.Key) || !entry.Key.worldBound.Contains(point)) continue;
                     pressedElement = entry.Key;
                     pressedMatch = entry.Value;
                     pointerKind = PointerKind.Card;
+                    pointerCapturedByUi = true;
                     return;
                 }
                 foreach (var entry in spellCards.Reverse())
                 {
-                    if (!entry.Key.worldBound.Contains(point)) continue;
+                    if (!IsVisibleInHierarchy(entry.Key) || !entry.Key.worldBound.Contains(point)) continue;
                     pressedElement = entry.Key;
                     pressedSpell = entry.Value;
                     pointerKind = PointerKind.Spell;
+                    pointerCapturedByUi = true;
                     return;
                 }
-                if (cardsRegion.worldBound.Contains(point))
+                if (IsVisibleInHierarchy(cardsRegion) && cardsRegion.worldBound.Contains(point))
                 {
                     pointerKind = PointerKind.CardScroll;
+                    pointerCapturedByUi = true;
                     return;
                 }
                 foreach (var entry in tileViews)
                 {
-                    if (!entry.Value.worldBound.Contains(point)) continue;
+                    if (!IsVisibleInHierarchy(entry.Value) || !entry.Value.worldBound.Contains(point)) continue;
                     pressedElement = entry.Value;
                     pressedTile = entry.Key;
                     pointerKind = PointerKind.Tile;
+                    pointerCapturedByUi = true;
                     return;
                 }
-                if (handViewport.worldBound.Contains(point))
+                if (IsVisibleInHierarchy(handViewport) && handViewport.worldBound.Contains(point))
+                {
                     pointerKind = PointerKind.HandScroll;
+                    pointerCapturedByUi = true;
+                }
             }
 
             private VisualElement FindButtonAt(Vector2 point)
             {
                 for (int index = buttons.Count - 1; index >= 0; index--)
-                    if (buttons[index].panel != null && buttons[index].worldBound.Contains(point)
-                        && buttons[index].resolvedStyle.display != DisplayStyle.None)
+                    if (IsVisibleInHierarchy(buttons[index]) && buttons[index].worldBound.Contains(point))
                         return buttons[index];
                 return null;
+            }
+
+            private static bool IsVisibleInHierarchy(VisualElement element)
+            {
+                if (element == null || element.panel == null)
+                    return false;
+                for (var current = element; current != null; current = current.parent)
+                    if (current.resolvedStyle.display == DisplayStyle.None
+                        || current.resolvedStyle.visibility != Visibility.Visible)
+                        return false;
+                return true;
             }
 
             private void MovePointer(Vector2 point)
@@ -1308,19 +1424,25 @@ namespace Zastava
                     moved = true;
                 if (pointerKind == PointerKind.Card && moved)
                 {
-                    owner.mobileDragMatch = pressedMatch;
-                    Highlight(pressedMatch);
                     if (Mathf.Abs(point.x - pressPoint.x) > Mathf.Abs(point.y - pressPoint.y) && cardsRegion.worldBound.Contains(point))
+                    {
                         pointerKind = PointerKind.CardScroll;
+                        owner.mobileDragMatch = null;
+                        owner.mobileHoveredCell = null;
+                        Highlight(null);
+                    }
                     else
+                    {
+                        owner.mobileDragMatch = pressedMatch;
+                        Highlight(pressedMatch);
                         ShowGhost(pressedMatch?.Word.word ?? "");
+                        owner.UpdateMobileDropPreview(point);
+                    }
                 }
                 if (pointerKind == PointerKind.Spell && moved)
                     ShowGhost(pressedSpell?.Word.word ?? "");
                 if (pointerKind == PointerKind.Tile && moved)
                     ShowGhost(pressedTile?.Letter.ToString() ?? "");
-                if (pointerKind == PointerKind.Card && moved)
-                    owner.UpdateMobileDropPreview(point);
                 if (pointerKind == PointerKind.CardScroll)
                 {
                     cardsOffset = Mathf.Max(0, cardsOffset - delta.x);
@@ -1353,18 +1475,20 @@ namespace Zastava
                 if (match != null) highlightedTiles.UnionWith(match.Tiles);
                 foreach (var entry in tileViews)
                     entry.Value.style.backgroundColor = highlightedTiles.Contains(entry.Key)
-                        ? new Color32(242, 228, 185, 255) : new Color32(221, 216, 198, 255);
+                        ? (Color)new Color32(242, 228, 185, 255) : (Color)new Color32(221, 216, 198, 255);
             }
 
             private void EndPointer(Vector2 point)
             {
                 if (!pointerHeld) return;
                 pointerHeld = false;
+                if (pointerCapturedByUi)
+                    suppressWorldClickFrame = Time.frameCount;
                 dragGhost.style.display = DisplayStyle.None;
                 if (pointerKind == PointerKind.Button && pressedElement != null)
                 {
-                    if (actions.TryGetValue(pressedElement, out var action)) action?.Invoke();
-                    else if (pressedElement.name.StartsWith("upgrade-letter-")) actions[pressedElement]?.Invoke();
+                    if (FindButtonAt(point) == pressedElement && actions.TryGetValue(pressedElement, out var action))
+                        action?.Invoke();
                 }
                 else if (pointerKind == PointerKind.Tile && moved && pressedTile != null && handViewport.worldBound.Contains(point))
                 {
@@ -1393,6 +1517,25 @@ namespace Zastava
                     && !expandedCard.worldBound.Contains(point) && pressedElement == null)
                     HideExpanded(true);
                 pointerKind = PointerKind.None;
+                pointerCapturedByUi = false;
+                owner.mobileDragMatch = null;
+                owner.mobileHoveredCell = null;
+                if (expandedMatch == null) Highlight(null);
+                pressedElement = null;
+                pressedTile = null;
+                pressedMatch = null;
+                pressedSpell = null;
+            }
+
+            private void CancelPointer()
+            {
+                if (!pointerHeld) return;
+                pointerHeld = false;
+                if (pointerCapturedByUi)
+                    suppressWorldClickFrame = Time.frameCount;
+                dragGhost.style.display = DisplayStyle.None;
+                pointerKind = PointerKind.None;
+                pointerCapturedByUi = false;
                 owner.mobileDragMatch = null;
                 owner.mobileHoveredCell = null;
                 if (expandedMatch == null) Highlight(null);
@@ -1444,7 +1587,9 @@ namespace Zastava
                 mobileHud?.Show(false);
                 return;
             }
-            layout = new BattleLayout(safe.width, safe.height, battle.Phase == Phase.Wave, true);
+            float uiScale = SystemInfo.deviceType == DeviceType.Handheld && Screen.dpi > 0
+                ? Mathf.Clamp(Screen.dpi / 160f, 0.75f, 1.5f) : 1f;
+            layout = new BattleLayout(safe.width, safe.height, battle.Phase == Phase.Wave, true, uiScale);
             mobileHud.Show(true);
             mobileHud.Tick(layout, safe);
         }
@@ -1452,37 +1597,20 @@ namespace Zastava
         private Vector2 CellToPanel(Vector2Int cell)
         {
             Rect safe = Screen.safeArea;
-            float top = Screen.height - safe.yMax;
             float scale = layout.Scale;
             float step = layout.Board.width / Battle.Width;
-            Vector2 point = new Vector2(safe.x + (layout.Board.x + (cell.x + 0.5f) * step) * scale,
-                top + (layout.Board.y + (cell.y + 0.5f) * step) * scale);
-            return point;
+            Vector2 screenTopLeft = new Vector2(safe.x + (layout.Board.x + (cell.x + 0.5f) * step) * scale,
+                Screen.height - safe.yMax + (layout.Board.y + (cell.y + 0.5f) * step) * scale);
+            return mobileHud == null ? screenTopLeft : mobileHud.ScreenToPanel(screenTopLeft);
         }
 
-        private bool IsPointInMap(Vector2 panelPoint)
-        {
-            Rect safe = Screen.safeArea;
-            float top = Screen.height - safe.yMax;
-            Rect map = new Rect(safe.x + layout.BoardViewport.x, top + layout.BoardViewport.y,
-                layout.BoardViewport.width, layout.BoardViewport.height);
-            return map.Contains(panelPoint);
-        }
+        private bool IsPointInMap(Vector2 panelPoint) => mobileHud != null && mobileHud.IsMapPoint(panelPoint);
 
-        private bool IsPointInSpellReserve(Vector2 panelPoint)
-        {
-            Rect safe = Screen.safeArea;
-            float top = Screen.height - safe.yMax;
-            Rect target = new Rect(safe.x + layout.Width * 0.40f, top + 43, layout.Width * 0.27f, 31);
-            return target.Contains(panelPoint);
-        }
+        private bool IsPointInSpellReserve(Vector2 panelPoint) => mobileHud != null && mobileHud.IsSpellReservePoint(panelPoint);
 
         private bool TryGetCellAtPanelPoint(Vector2 panelPoint, out Vector2Int cell)
         {
-            Rect safe = Screen.safeArea;
-            float top = Screen.height - safe.yMax;
-            Vector2 local = new Vector2((panelPoint.x - safe.x) / layout.Scale,
-                (panelPoint.y - top) / layout.Scale);
+            Vector2 local = mobileHud == null ? Vector2.zero : mobileHud.PanelToRoot(panelPoint);
             float step = layout.Board.width / Battle.Width;
             Vector2 inBoard = local - layout.Board.position;
             cell = new Vector2Int(Mathf.FloorToInt(inBoard.x / step), Mathf.FloorToInt(inBoard.y / step));

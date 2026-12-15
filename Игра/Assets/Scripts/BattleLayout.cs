@@ -10,30 +10,31 @@ namespace Zastava
         public readonly Rect Board, BoardViewport, Header, Cards, Dock, Inspector;
         public readonly int HandColumns, TileSize;
 
-        public BattleLayout(float screenWidth, float screenHeight, bool fighting, bool mobileFirst = false)
+        public BattleLayout(float screenWidth, float screenHeight, bool fighting, bool mobileFirst = false, float mobileScale = 1)
         {
             MobileFirst = mobileFirst;
             Compact = screenWidth < 1040 || screenWidth / screenHeight < 1.4f;
             if (mobileFirst)
             {
-                Scale = 1;
-                Width = screenWidth;
-                Height = screenHeight;
-                Header = new Rect(0, 0, Width, Mathf.Clamp(Height * 0.10f, 68, 104));
-                Dock = new Rect(0, Height - Mathf.Clamp(Height * 0.25f, 184, 276), Width,
-                    Mathf.Clamp(Height * 0.25f, 184, 276));
-                Cards = new Rect(0, Dock.y - Mathf.Clamp(Height * 0.10f, 72, 96), Width,
-                    Mathf.Clamp(Height * 0.10f, 72, 96));
-                BoardViewport = new Rect(0, Header.yMax, Width, Mathf.Max(120, Cards.y - Header.yMax));
+                Scale = Mathf.Max(0.5f, mobileScale);
+                Width = screenWidth / Scale;
+                Height = screenHeight / Scale;
+                Header = new Rect(0, 0, Width, Mathf.Clamp(Height * 0.10f, 68 / Scale, 104 / Scale));
+                float mobileDockHeight = Mathf.Clamp(Height * 0.25f, 184 / Scale, 276 / Scale);
+                Dock = new Rect(0, Height - mobileDockHeight, Width, mobileDockHeight);
+                float cardsHeight = Mathf.Clamp(Height * 0.10f, 72 / Scale, 96 / Scale);
+                Cards = new Rect(0, Dock.y - cardsHeight, Width, cardsHeight);
+                BoardViewport = new Rect(0, Header.yMax, Width, Mathf.Max(120 / Scale, Cards.y - Header.yMax));
                 float cell = Mathf.Min(Mathf.Max(1, Width - 20) / Battle.Width,
                     Mathf.Max(1, BoardViewport.height - 16) / Battle.Height);
-                float boardWidth = Battle.Width * cell;
-                float boardHeight = Battle.Height * cell;
-                Board = new Rect((Width - boardWidth) / 2,
-                    BoardViewport.y + (BoardViewport.height - boardHeight) / 2, boardWidth, boardHeight);
+                float mobileBoardWidth = Battle.Width * cell;
+                float mobileBoardHeight = Battle.Height * cell;
+                Board = new Rect((Width - mobileBoardWidth) / 2,
+                    BoardViewport.y + (BoardViewport.height - mobileBoardHeight) / 2, mobileBoardWidth, mobileBoardHeight);
                 Inspector = new Rect(0, Cards.y, Width, Dock.yMax - Cards.y);
                 HandColumns = 7;
-                TileSize = Mathf.Clamp(Mathf.FloorToInt((Width - 48) / 7f) - 4, 38, 48);
+                TileSize = Mathf.Clamp(Mathf.FloorToInt((Width - 48 / Scale) / 7f - 4 / Scale),
+                    Mathf.CeilToInt(38 / Scale), Mathf.CeilToInt(48 / Scale));
                 return;
             }
             Scale = Mathf.Min(screenWidth / (Compact ? 1000 : 1440), screenHeight / (Compact ? 570 : 810));

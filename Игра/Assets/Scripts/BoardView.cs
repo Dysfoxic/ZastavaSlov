@@ -56,6 +56,7 @@ namespace Zastava
             var matrix = GUI.matrix;
             var board = layout.Board;
             bool blockInput = layout.MobileFirst && mobileHud != null && mobileHud.BlocksMapInput
+                || layout.MobileFirst && mobileHud != null && mobileHud.SuppressWorldInput
                 || mapPanel != MapPanel.None && layout.Inspector.Contains(Event.current.mousePosition);
             float boardScale = board.width / (Battle.Width * CellSize);
             GUI.matrix = matrix * LayoutMatrix(board.x, board.y, boardScale);
@@ -90,15 +91,16 @@ namespace Zastava
             DrawSelectedRange();
             DrawEntrances();
             DrawPlacementHighlights();
-            if (layout.MobileFirst && mobileHoveredCell.HasValue && intent == Intent.Place
+            HandWordMatch previewMatch = mobileActionMatch ?? mobileDragMatch;
+            if (layout.MobileFirst && mobileHoveredCell.HasValue && previewMatch != null
+                && previewMatch.Word.readings.Length == 1 && previewMatch.Word.readings[0].IsBuilding
                 && battle.CanPlace(mobileHoveredCell.Value))
             {
                 var cell = mobileHoveredCell.Value;
                 var square = CellRect(cell);
                 Draw(R(square.x + 5, square.y + 5, CellSize - 10, CellSize - 10), new Color(0.65f, 0.83f, 0.50f, 0.35f));
                 Border(R(square.x + 3, square.y + 3, CellSize - 6, CellSize - 6), Green, 3);
-                if (mobileActionMatch != null)
-                    Text(R(square.x + 6, square.y + 4, CellSize - 12, CellSize - 8), mobileActionMatch.Word.word[0].ToString(), 30, Paper, true, TextAnchor.MiddleCenter);
+                Text(R(square.x + 6, square.y + 4, CellSize - 12, CellSize - 8), previewMatch.Word.word[0].ToString(), 30, Paper, true, TextAnchor.MiddleCenter);
             }
             foreach (var rock in battle.Level.Rocks)
                 DrawRock(rock);
