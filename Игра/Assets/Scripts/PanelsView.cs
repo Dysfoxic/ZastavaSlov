@@ -285,6 +285,9 @@ namespace Zastava
 
         private void LaunchWave()
         {
+            mobileActionMatch = null;
+            mobileModTarget = null;
+            mobileHoveredCell = null;
             if (battle.StartWave())
             {
                 selected = null;
@@ -351,8 +354,14 @@ namespace Zastava
             Text(R(726, 563, 306, 30), "Пять волн и случайные плитки", 14, Muted);
             if (Button(R(408, 600, 624, 42), $"Древо навыков и победный словарь  ·  Очки {progress.Points}", PanelLight, Paper, true, 17))
                 OpenMetaMenu();
-            Text(R(408, 648, 418, 36), "Толкования — Викисловарь и Википедия", 13, Muted);
-            if (Button(R(845, 648, 187, 36), "CC BY-SA 4.0  ↗", PanelLight, Blue, true, 13))
+            if (Button(R(845, 648, 187, 36), legacyUi ? "Новый интерфейс" : "Старый интерфейс", PanelLight, Blue, true, 13))
+            {
+                legacyUi = !legacyUi;
+                PlayerPrefs.SetInt("ZastavaSlov.LegacyUi", legacyUi ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            Text(R(408, 648, 418, 36), "Толкования — Викисловарь и Википедия · CC BY-SA 4.0", 12, Muted);
+            if (Button(R(845, 684, 187, 30), "CC BY-SA 4.0  ↗", PanelLight, Blue, true, 12))
                 Application.OpenURL(catalog.definitionLicense);
         }
 

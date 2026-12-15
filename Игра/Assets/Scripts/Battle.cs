@@ -14,6 +14,23 @@ namespace Zastava
         public Tile(char letter) { Letter = letter; }
     }
 
+    internal sealed class HandWordMatch
+    {
+        public readonly Word Word;
+        public readonly int Start;
+        public readonly Tile[] Tiles;
+
+        public HandWordMatch(Word word, int start, Tile[] tiles)
+        {
+            Word = word;
+            Start = start;
+            Tiles = tiles;
+        }
+
+        public int Length => Tiles.Length;
+        public string Key => $"{Start}:{Word.word}";
+    }
+
     internal sealed class PlayedWord
     {
         public Word Word;
@@ -140,6 +157,10 @@ namespace Zastava
         private readonly HashSet<int> tutorialDrawn = new HashSet<int>();
         private readonly char[] bag;
         private int bagPosition;
+        private readonly Stack<Tile[]> handOrderUndo = new Stack<Tile[]>();
+        private Tile[] handOrderBeforeDrag;
+        public int HandRevision { get; private set; }
+        public bool CanUndoHandReorder => handOrderUndo.Count > 0;
 
         public Phase Phase { get; private set; }
         public int WaveIndex { get; private set; }
@@ -229,6 +250,8 @@ namespace Zastava
         {
             foreach (char letter in letters)
                 Hand.Add(new Tile(letter));
+            HandRevision++;
+            handOrderUndo.Clear();
         }
 
         private void FillHand()
@@ -237,6 +260,8 @@ namespace Zastava
                 AddTiles(TutorialDraws[WaveIndex].Take(HandLimit - Hand.Count));
             while (Hand.Count < HandLimit)
                 Hand.Add(new Tile(Draw()));
+            HandRevision++;
+            handOrderUndo.Clear();
         }
 
         public bool ToggleTile(Tile tile)
@@ -269,6 +294,71 @@ namespace Zastava
             for (int index = 0; index < Hand.Count; index++)
                 if (!Draft.Contains(Hand[index]))
                     Hand[index] = new Tile(Draw());
+            HandRevision++;
+            handOrderUndo.Clear();
+            return true;
+        }
+
+        public bool BeginHandReorder()
+        {
+            if (Phase != Phase.Preparation || handOrderBeforeDrag != null)
+                return false;
+            handOrderBeforeDrag = Hand.ToArray();
+            return true;
+        }
+
+        public bool MoveHandTile(Tile tile, int targetIndex)
+        {
+            if (Phase != Phase.Preparation || handOrderBeforeDrag == null || tile == null
+                || targetIndex < 0 || targetIndex >= Hand.Count)
+                return false;
+            int currentIndex = Hand.IndexOf(tile);
+            if (currentIndex < 0 || currentIndex == targetIndex)
+                return false;
+            Hand.RemoveAt(currentIndex);
+            Hand.Insert(targetIndex, tile);
+            HandRevision++;
+            return true;
+        }
+
+        public bool CommitHandReorder()
+        {
+            if (handOrderBeforeDrag == null)
+                return false;
+            bool changed = !Hand.SequenceEqual(handOrderBeforeDrag);
+            if (changed)
+                handOrderUndo.Push(handOrderBeforeDrag);
+            handOrderBeforeDrag = null;
+            return changed;
+        }
+
+        public void CancelHandReorder()
+        {
+            if (handOrderBeforeDrag == null)
+                return;
+            Hand.Clear();
+            Hand.AddRange(handOrderBeforeDrag);
+            handOrderBeforeDrag = null;
+            HandRevision++;
+        }
+
+        public bool ReorderHandTile(int fromIndex, int targetIndex)
+        {
+            if (fromIndex < 0 || fromIndex >= Hand.Count || targetIndex < 0 || targetIndex >= Hand.Count
+                || fromIndex == targetIndex || !BeginHandReorder())
+                return false;
+            var tile = Hand[fromIndex];
+            MoveHandTile(tile, targetIndex);
+            return CommitHandReorder();
+        }
+
+        public bool UndoHandReorder()
+        {
+            if (Phase != Phase.Preparation || handOrderUndo.Count == 0)
+                return false;
+            Hand.Clear();
+            Hand.AddRange(handOrderUndo.Pop());
+            HandRevision++;
             return true;
         }
 
@@ -290,6 +380,8 @@ namespace Zastava
             HandLimit += extraTiles;
             for (int index = 0; index < extraTiles; index++)
                 Hand.Add(new Tile(Draw()));
+            HandRevision++;
+            handOrderUndo.Clear();
             return true;
         }
 
@@ -315,12 +407,41 @@ namespace Zastava
             return Phase == Phase.Preparation && word != null && word.word == DraftText && word.readings.Contains(reading);
         }
 
+        private bool CanPlay(HandWordMatch match, Reading reading)
+        {
+            if (Phase != Phase.Preparation || match == null || match.Word == null || reading == null
+                || !match.Word.readings.Contains(reading) || match.Tiles.Length != match.Word.word.Length
+                || match.Start < 0 || match.Start + match.Tiles.Length > Hand.Count)
+                return false;
+            for (int index = 0; index < match.Tiles.Length; index++)
+                if (!ReferenceEquals(Hand[match.Start + index], match.Tiles[index])
+                    || match.Tiles[index].Letter != match.Word.word[index])
+                    return false;
+            return true;
+        }
+
         private PlayedWord Consume(Word word, Reading reading, float scale = 1)
         {
             var played = new PlayedWord { Word = word, Reading = reading, LetterDamage = LetterDamage(word.word), Scale = scale };
             foreach (var tile in Draft)
                 Hand.Remove(tile);
             Draft.Clear();
+            HandRevision++;
+            handOrderUndo.Clear();
+            handOrderBeforeDrag = null;
+            return played;
+        }
+
+        private PlayedWord Consume(HandWordMatch match, Reading reading, float scale = 1)
+        {
+            var played = new PlayedWord { Word = match.Word, Reading = reading,
+                LetterDamage = LetterDamage(match.Word.word), Scale = scale };
+            foreach (var tile in match.Tiles)
+                Hand.Remove(tile);
+            Draft.Clear();
+            HandRevision++;
+            handOrderUndo.Clear();
+            handOrderBeforeDrag = null;
             return played;
         }
 
@@ -329,6 +450,17 @@ namespace Zastava
             if (!CanPlay(word, reading) || !reading.IsBuilding || !CanPlace(cell))
                 return false;
             var building = new Structure { Cell = cell, Origin = Consume(word, reading), PlacedInWave = WaveIndex };
+            Structures.Add(building);
+            RefreshLayout();
+            building.Hp = MaxHp(building);
+            return true;
+        }
+
+        public bool BuildFromHand(HandWordMatch match, Reading reading, Vector2Int cell)
+        {
+            if (!CanPlay(match, reading) || !reading.IsBuilding || !CanPlace(cell))
+                return false;
+            var building = new Structure { Cell = cell, Origin = Consume(match, reading), PlacedInWave = WaveIndex };
             Structures.Add(building);
             RefreshLayout();
             building.Hp = MaxHp(building);
@@ -366,6 +498,20 @@ namespace Zastava
             return true;
         }
 
+        public bool InstallModFromHand(HandWordMatch match, Reading reading, Structure building, int slot)
+        {
+            if (!CanPlay(match, reading) || !Compatible(reading, building) || slot < 0 || slot >= building.Mods.Length)
+                return false;
+            int required = RequiredSlot(reading, building);
+            if (required >= 0 && slot != required)
+                return false;
+            float previous = MaxHp(building);
+            building.Mods[slot] = Consume(match, reading, AgreementScale(reading, building));
+            building.ModTimers[slot] = 0;
+            AdjustHp(building, previous);
+            return true;
+        }
+
         public bool Move(Structure building, Vector2Int cell)
         {
             if (Phase != Phase.Preparation || !Structures.Contains(building) || !CanPlace(cell) || Gold < MoveCost(building))
@@ -381,6 +527,14 @@ namespace Zastava
             if (!CanPlay(word, reading) || reading.IsBuilding || reading.IsMod || Spells.Count >= 2)
                 return false;
             Spells.Add(Consume(word, reading));
+            return true;
+        }
+
+        public bool SaveSpellFromHand(HandWordMatch match, Reading reading)
+        {
+            if (!CanPlay(match, reading) || reading.IsBuilding || reading.IsMod || Spells.Count >= 2)
+                return false;
+            Spells.Add(Consume(match, reading));
             return true;
         }
 

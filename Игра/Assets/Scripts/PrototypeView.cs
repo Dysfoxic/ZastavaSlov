@@ -70,6 +70,9 @@ namespace Zastava
             ring = MakeDisc(true);
             catalog = WordCatalog.Load();
             var args = Environment.GetCommandLineArgs();
+            legacyUi = PlayerPrefs.GetInt("ZastavaSlov.LegacyUi", 0) != 0
+                || Array.IndexOf(args, "-zastava-legacy-ui") >= 0;
+            InitializeMobileUi();
             int captureOption = Array.IndexOf(args, "-zastava-capture");
             if (captureOption >= 0 && captureOption + 1 < args.Length)
                 capturePath = args[captureOption + 1];
@@ -189,7 +192,12 @@ namespace Zastava
         {
             progress.Reload();
             battle = new Battle(catalog, tutorial, Environment.TickCount ^ Guid.NewGuid().GetHashCode(), level, progress.Bonuses());
+            mobileHud?.ResetForBattle();
             selected = null;
+            mobileActionMatch = null;
+            mobileModTarget = null;
+            mobileDragMatch = null;
+            mobileHoveredCell = null;
             CancelIntent();
             paused = false;
             menu = false;
@@ -216,6 +224,18 @@ namespace Zastava
 
         private void Update()
         {
+            UpdateMobileHud(Screen.safeArea);
+            if (!legacyUi && battle != null && !menu && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (mobileHud != null && mobileHud.IsExpanded)
+                    mobileHud.CloseExpanded();
+                else if (mobileActionMatch != null || intent != Intent.None)
+                    CancelMobileAction();
+                else if (battle.Phase == Phase.Wave)
+                    paused = !paused;
+                else
+                    selected = null;
+            }
             if (battle != null && !menu && !restartPrompt && !paused)
             {
                 stepClock += Mathf.Min(0.10f, Time.unscaledDeltaTime) * speed;
@@ -257,15 +277,21 @@ namespace Zastava
             float safeTop = Screen.height - safe.yMax;
             if (battle != null && !menu)
             {
-                layout = new BattleLayout(safe.width, safe.height, battle.Phase == Phase.Wave);
+                bool mobile = !legacyUi && !restartPrompt && !battle.Finished;
+                layout = new BattleLayout(safe.width, safe.height, battle.Phase == Phase.Wave, mobile);
                 GUI.matrix = LayoutMatrix(safe.x, safeTop, layout.Scale);
-                HandleKeys();
                 bool enabled = GUI.enabled;
                 GUI.enabled = enabled && !restartPrompt && !battle.Finished;
-                DrawHeader();
-                DrawBattlefield();
-                DrawDock();
-                DrawDetails();
+                if (mobile)
+                    DrawBattlefield();
+                else
+                {
+                    HandleKeys();
+                    DrawHeader();
+                    DrawBattlefield();
+                    DrawDock();
+                    DrawDetails();
+                }
                 GUI.enabled = enabled;
                 if (!restartPrompt && !battle.Finished)
                 {
@@ -279,6 +305,7 @@ namespace Zastava
                 safeTop + (safe.height - ViewHeight * scale) / 2, scale);
             if (menu)
             {
+                mobileHud?.Show(false);
                 HandleKeys();
                 if (metaMenu)
                     DrawMetaMenu();
@@ -508,6 +535,41 @@ namespace Zastava
         private void ClickCell(Vector2Int cell)
         {
             var building = battle.At(cell);
+            if (mobileActionMatch != null && intent == Intent.Place)
+            {
+                if (!battle.CanPlace(cell))
+                {
+                    SetNotice("Эта клетка занята. Буквы остались в руке.");
+                    return;
+                }
+                mobileHud?.AnimateWord(mobileActionMatch, cell);
+                if (battle.BuildFromHand(mobileActionMatch, ActiveReading, cell))
+                {
+                    selected = battle.At(cell);
+                    mobileActionMatch = null;
+                    activeWord = null;
+                    intent = Intent.None;
+                    mobileHoveredCell = null;
+                    SetNotice("Построено · " + selected.Name);
+                }
+                else
+                    SetNotice("Слово устарело или его разбор больше не подходит. Буквы остались в руке.");
+                return;
+            }
+            if (mobileActionMatch != null && (intent == Intent.ModTarget || intent == Intent.ModSlot))
+            {
+                if (building == null || !battle.Compatible(ActiveReading, building))
+                {
+                    SetNotice("Выбери подходящую постройку. Буквы остались в руке.");
+                    return;
+                }
+                selected = building;
+                mobileModTarget = building;
+                intent = Intent.ModSlot;
+                mobileHud?.ShowModSlots();
+                SetNotice("Выбери слот для модификатора.");
+                return;
+            }
             switch (intent)
             {
                 case Intent.Place:

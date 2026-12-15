@@ -12,7 +12,7 @@ namespace Zastava
     public static class PrototypeBuild
     {
         private const string ScenePath = "Assets/Scenes/Outpost.unity";
-        private const string Version = "0.6.2";
+        private const string Version = "0.7.0-alpha.1";
 
         [MenuItem("Застава слов/Проверить прототип")]
         public static void Verify()
@@ -109,6 +109,7 @@ namespace Zastava
             VerifyEmptySpellTargets(catalog);
             VerifyWaveTimer(catalog);
             VerifyBattleLayout();
+            VerifyMobileHand(catalog);
             var controlVictory = VerifyTutorial(catalog);
             VerifyMetaProgress(catalog, controlVictory);
             Debug.Log($"ZASTAVA VERIFY: {catalog.FormCount} форм, {catalog.lemmaCount} лемм, повторяемые уровни, независимые буквы, "
@@ -550,6 +551,88 @@ namespace Zastava
                     && Mathf.Approximately(layout.Board.width / Battle.Width, layout.Board.height / Battle.Height)
                     && layout.Inspector.yMax < layout.Dock.y, "Поле и карточки укладываются над нижней панелью");
             Check(fight.Board.height > wide.Board.height, "В бою место нижней панели отдаётся полю");
+            foreach (var size in new[] { (360f, 800f), (390f, 844f), (1080f, 1920f), (1920f, 1080f) })
+            {
+                var mobile = new BattleLayout(size.Item1, size.Item2, false, true);
+                Check(mobile.MobileFirst && mobile.Header.yMax <= mobile.BoardViewport.y
+                    && mobile.BoardViewport.yMax <= mobile.Cards.y && mobile.Cards.yMax <= mobile.Dock.y
+                    && mobile.Dock.yMax <= mobile.Height && mobile.Board.x >= 0 && mobile.Board.xMax <= mobile.Width
+                    && mobile.Board.y >= mobile.BoardViewport.y && mobile.Board.yMax <= mobile.BoardViewport.yMax
+                    && mobile.TileSize >= 38, $"Мобильные зоны и плитки укладываются при {size.Item1}×{size.Item2}");
+            }
+        }
+
+        private static void VerifyMobileHand(WordCatalog catalog)
+        {
+            var hand = "КОТЛЕСАМИР".Select(letter => new Tile(letter)).ToList();
+            var matches = HandWordScanner.Scan(hand, catalog);
+            foreach (string form in new[] { "КОТ", "ЛЕС", "ЛЕСА", "МИР" })
+                Check(matches.Any(match => match.Word.word == form), $"Линейная рука находит {form}");
+            Check(!matches.Any(match => match.Word.word == "КОТ" && match.Start != 0)
+                && matches.All(match => match.Tiles.SequenceEqual(hand.Skip(match.Start).Take(match.Length))),
+                "Пересекающиеся карточки сохраняют точные последовательности плиток");
+
+            var acrossRows = "ЫЫЫЫЫЫДОМ".Select(letter => new Tile(letter)).ToList();
+            Check(HandWordScanner.Scan(acrossRows, catalog).Any(match => match.Word.word == "ДОМ" && match.Start == 6),
+                "Слово пересекает визуальную границу 7-й плитки");
+            var repeated = "КОТКОТ".Select(letter => new Tile(letter)).ToList();
+            var cats = HandWordScanner.Scan(repeated, catalog).Where(match => match.Word.word == "КОТ").ToArray();
+            Check(cats.Length == 2 && !ReferenceEquals(cats[0].Tiles[0], cats[1].Tiles[0]),
+                "Повторяющиеся буквы и слова используют разные экземпляры плиток");
+            Check(!HandWordScanner.Scan("ТКО".Select(letter => new Tile(letter)).ToList(), catalog).Any(match => match.Word.word == "КОТ"),
+                "Сканер не подбирает анаграммы");
+            Check(HandWordScanner.Scan("МЁД".Select(letter => new Tile(letter)).ToList(), catalog).Any(match => match.Word.word == "МЁД")
+                && !HandWordScanner.Scan("МЕД".Select(letter => new Tile(letter)).ToList(), catalog).Any(match => match.Word.word == "МЁД"),
+                "Сканер сохраняет различие Е и Ё");
+            Check(catalog.Find("СТАЛИ").readings.Length > 1, "Карточка допускает несколько словарных разборов");
+
+            var game = new Battle(catalog, false, 71);
+            game.Hand.Clear();
+            game.Hand.AddRange("КОТ".Select(letter => new Tile(letter)));
+            var original = game.Hand.ToArray();
+            Check(game.ReorderHandTile(0, 2) && game.Hand.Count == 3
+                && game.Hand.Distinct().Count() == 3 && original.All(tile => game.Hand.Contains(tile)),
+                "Перестановка меняет порядок без потерь и дублирования");
+            Check(game.UndoHandReorder() && game.Hand.SequenceEqual(original), "Отмена бесплатно восстанавливает исходный порядок");
+
+            game.Hand.Clear();
+            game.Hand.AddRange("ММОСТ".Select(letter => new Tile(letter)));
+            var bridge = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "МОСТ");
+            var staleHand = game.Hand.ToArray();
+            Vector2Int occupied = game.Entrances[0];
+            var bridgeReading = bridge.Word.readings.First(reading => reading.IsBuilding);
+            Check(!game.BuildFromHand(bridge, bridgeReading, occupied) && game.Hand.SequenceEqual(staleHand),
+                "Отменённое размещение сохраняет все исходные плитки");
+            Check(game.ReorderHandTile(0, 4) && !game.BuildFromHand(bridge, bridgeReading, occupied)
+                && game.Hand.Contains(staleHand[0]) && game.UndoHandReorder(),
+                "Устаревшая карточка после перестановки не расходует плитки");
+            var validCell = Enumerable.Range(0, Battle.Width).SelectMany(x => Enumerable.Range(0, Battle.Height)
+                .Select(y => new Vector2Int(x, y))).First(game.CanPlace);
+            Check(game.BuildFromHand(bridge, bridgeReading, validCell) && game.Hand.Count == 1
+                && ReferenceEquals(game.Hand[0], staleHand[0])
+                && game.At(validCell).Letter == 'М', "Успешное размещение расходует точные буквы и сохраняет первую букву здания");
+
+            game.Hand.AddRange("СТРЕЛЯЮЩАЯ".Select(letter => new Tile(letter)));
+            var modifier = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "СТРЕЛЯЮЩАЯ");
+            var modReading = modifier.Word.readings.First(reading => reading.IsMod);
+            Check(game.Compatible(modReading, game.At(validCell))
+                && game.InstallModFromHand(modifier, modReading, game.At(validCell), 0)
+                && game.At(validCell).Mods[0]?.Word == modifier.Word,
+                "Модификатор из руки устанавливается через существующую симуляцию");
+
+            game.Hand.AddRange("ВЗРЫВАЯ".Select(letter => new Tile(letter)));
+            var spell = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "ВЗРЫВАЯ");
+            Check(game.SaveSpellFromHand(spell, spell.Word.readings[0]) && game.Spells.Count == 1,
+                "Заклинание из руки попадает в существующий запас");
+            game.Hand.AddRange("БЕЖАТЬ".Select(letter => new Tile(letter)));
+            var secondSpell = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "БЕЖАТЬ");
+            Check(game.SaveSpellFromHand(secondSpell, secondSpell.Word.readings[0]) && game.Spells.Count == 2,
+                "Вместимость существующего запаса остаётся равной двум");
+            game.Hand.AddRange("ГОРЕТЬ".Select(letter => new Tile(letter)));
+            var thirdSpell = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "ГОРЕТЬ");
+            int beforeRejectedSpell = game.Hand.Count;
+            Check(!game.SaveSpellFromHand(thirdSpell, thirdSpell.Word.readings[0]) && game.Hand.Count == beforeRejectedSpell
+                && game.Spells.Count == 2, "Переполненный запас не расходует буквы");
         }
 
         private static void VerifyMetaProgress(WordCatalog catalog, Battle controlVictory)
@@ -730,11 +813,11 @@ namespace Zastava
             PlayerSettings.companyName = "ZastavaSlov";
             PlayerSettings.productName = "Застава слов";
             PlayerSettings.bundleVersion = Version;
-            PlayerSettings.defaultScreenWidth = 1440;
-            PlayerSettings.defaultScreenHeight = 900;
+            PlayerSettings.defaultScreenWidth = 390;
+            PlayerSettings.defaultScreenHeight = 844;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             AssetDatabase.SaveAssets();
         }
     }
