@@ -1,0 +1,543 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.5/staging' branch; Version is '6000.5.5f1 (d16e074b49fd) revision 13725191'; Using compiler version '194234433'; Build Type 'Release'
+OS: 'Windows 10  (10.0.19045) 64bit Professional' Language: 'ru' Physical Memory: 16311 MB
+[Licensing::IpcConnector] Channel LicenseClient-%USERNAME% doesn't exist
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-12-15T10:30:21Z
+[Licensing::Module] Successfully launched the LicensingClient (PId: 10880)
+
+COMMAND LINE ARGUMENTS:
+D:\Unity\6000.5.5f1\Editor\Unity.exe
+-batchmode
+-nographics
+-projectPath
+D:\UnityProject\ZastavaSlov\Игра
+-executeMethod
+Zastava.PrototypeBuild.Verify
+-logFile
+D:\UnityProject\ZastavaSlov\Проверки\alpha3-verify.log
+Successfully changed project path to: D:\UnityProject\ZastavaSlov\Игра
+D:/UnityProject/ZastavaSlov/Игра
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-main-allocator-mimalloc-enabled=0"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+Logging is directed to a specific file, skipping project log.Player connection [4460]  Target information:
+
+Player connection [4460]  * "[IP] 172.24.213.231 [Port] 55504 [Flags] 2 [Guid] 3366013312 [EditorId] 3366013312 [Version] 1048832 [Id] WindowsEditor(7,RK-PC) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [4460]  * "[IP] 26.108.56.231 [Port] 55504 [Flags] 2 [Guid] 3366013312 [EditorId] 3366013312 [Version] 1048832 [Id] WindowsEditor(7,RK-PC) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [4460]  * "[IP] 172.19.0.1 [Port] 55504 [Flags] 2 [Guid] 3366013312 [EditorId] 3366013312 [Version] 1048832 [Id] WindowsEditor(7,RK-PC) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [4460] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [4460] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-%USERNAME%" at "2026-12-15T10:30:22.5219682Z"
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 10880, path: "D:/Unity/6000.5.5f1/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Package Manager] Connected to IPC stream "Upm-10212" after 0.6 seconds.
+[Licensing::Module] Licensing is not yet initialized.
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.1+9fbee8e
+  Session Id:              bccae5d47d494d988f42a9794320e06d
+  Correlation Id:          5496ccd5849d041a733462148cee1d79
+  External correlation Id: 3768148855299054856
+  Machine Id:              rhYyjoOoRQclb510vfbdpv4J/lM=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-%USERNAME%" (connect: 0.59s, validation: 0.30s, handshake: 0.11s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-%USERNAME%-notifications" at "2026-12-15T10:30:22.9267884Z"
+[Licensing::Module] Connected to LicensingClient (PId: 10880, launch time: 0.01, total connection time: 0.99s)
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 10170611151310-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.02
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] Licensing Background thread has ended after 1.13s
+[Licensing::Module] Licensing is initialized (took 0.30s).
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Initialize engine version: 6000.5.5f1 (d16e074b49fd)
+[Subsystems] Discovering subsystems at path D:/Unity/6000.5.5f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path D:/UnityProject/ZastavaSlov/Игра/Assets
+Forcing GfxDevice: Null
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+NullGfxDevice:
+    Version:  NULL 1.0 [1.0]
+    Renderer: Null Device
+    Vendor:   Unity Technologies
+Initialize mono
+Mono path[0] = 'D:/Unity/6000.5.5f1/Editor/Data/Managed'
+Mono path[1] = 'D:/Unity/6000.5.5f1/Editor/Data/BCLExtensions/runtime/netstandard2.1'
+Mono path[2] = 'D:/Unity/6000.5.5f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'D:/Unity/6000.5.5f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56212
+CodeReloadManager initialized
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: D:/Unity/6000.5.5f1/Editor/Data/PlaybackEngines/WebGLSupport/UnityEditor.WebGL.Extensions.dll
+Register platform support module: D:/Unity/6000.5.5f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+[Licensing::Client] Successfully resolved entitlement details
+Register platform support module: D:/Unity/6000.5.5f1/Editor/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
+Registered in 0.015629 seconds.
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for WebGL target not found
+Package Manager log level set to [2]
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:False
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  0.808 seconds
+Domain Reload Profiling: 2088ms
+	BeginReloadAssembly (403ms)
+		CreateAndSetChildDomain (10ms)
+	RebuildCommonClasses (10ms)
+	RebuildNativeTypeToScriptingClass (48ms)
+	initialDomainReloadingComplete (155ms)
+	LoadAllAssembliesAndSetupDomain (661ms)
+		LoadAssemblies (394ms)
+		AnalyzeDomain (509ms)
+			TypeCache.Refresh (506ms)
+				TypeCache.ScanAssembly (477ms)
+	FinalizeReload (811ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (24ms)
+			BeforeProcessingInitializeOnLoad (175ms)
+			ProcessInitializeOnLoadAttributes (174ms)
+			ProcessInitializeOnLoadMethodAttributes (305ms)
+[Licensing::Client] Successfully resolved entitlement details
+Application.AssetDatabase Initial Refresh Start
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 9 packages:
+  Built-in packages:
+    com.unity.modules.imgui@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.screencapture@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.uielements@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.ui@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.hierarchycore@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.modules.physics@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.animation@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.imageconversion@1.0.0 (location: D:\UnityProject\ZastavaSlov\Игра\Library\PackageCache\com.unity.modules.imageconversion)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.03 seconds
+[ScriptCompilation] Requested script compilation because: AssetDatabase observed changes in script compilation related files
+Starting: D:\Unity\6000.5.5f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: D:/UnityProject/ZastavaSlov/Игра
+DisplayProgressbar: Compiling Scripts
+ExitCode: 0 Duration: 1s165ms
+[168/171    0s] Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp-Editor.dll (+2 others)
+[169/171    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.pdb
+[170/171    0s] CopyFiles Library/ScriptAssemblies/Assembly-CSharp-Editor.dll
+*** Tundra build success (0.97 seconds), 3 items updated, 171 evaluated
+AssetDatabase: script compilation time: 2.506001s
+Begin MonoManager ReloadAssembly
+Total cache size 264974743
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Native extension for WebGL target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  0.873 seconds
+Domain Reload Profiling: 1678ms
+	BeginReloadAssembly (524ms)
+		DisableScriptedObjects (37ms)
+		CreateAndSetChildDomain (193ms)
+	RebuildCommonClasses (14ms)
+	RebuildNativeTypeToScriptingClass (32ms)
+	initialDomainReloadingComplete (59ms)
+	LoadAllAssembliesAndSetupDomain (171ms)
+		LoadAssemblies (195ms)
+		AnalyzeDomain (27ms)
+			TypeCache.Refresh (20ms)
+				TypeCache.ScanAssembly (9ms)
+			BuildScriptInfoCaches (4ms)
+	FinalizeReload (877ms)
+		SetupLoadedEditorAssemblies (0ms)
+			InitializePlatformSupportModulesInManaged (15ms)
+			BeforeProcessingInitializeOnLoad (177ms)
+			ProcessInitializeOnLoadAttributes (133ms)
+			ProcessInitializeOnLoadMethodAttributes (200ms)
+			AfterProcessingInitializeOnLoad (13ms)
+		AwakeInstancesAfterBackupRestoration (65ms)
+Starting new worker id: 0 with log in D:/UnityProject/ZastavaSlov/Игра/Logs/AssetImportWorkerHW0.log
+
+Asset Pipeline Refresh (id=3dfce9fc152664b4bba0cb33d0b6a078): Total: 4.512 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	(Values over 0.05ms)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=1009 ms
+		Asset DB Callback time: managed=119 ms, native=33 ms
+		Scripting: domain reloads=1, domain reload time=834 ms, compile time=2509 ms, other=6 ms
+		Project Asset Count: scripts=46, non-scripts=16
+		Asset File Changes: new=0, changed=1, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokePackagesCallback: 28.479ms
+	ApplyChangesToAssetFolders: 0.175ms
+	Scan: 23.105ms
+	Collect global state as custom dependencies: 4.569ms
+	OnSourceAssetsModified: 1.019ms
+	CategorizeScriptCompilationAssets: 0.112ms
+	ProcessAssetsWithTransientArtifactChanges: 1.000ms
+	CategorizeAssets: 1.044ms
+	CompileScripts: 2508.756ms
+	ImportOutOfDateAssets: 928.768ms (885.964ms without children)
+		UnloadImportedAssets: 0.134ms
+		ImportSchedulerStart: 42.650ms
+	PostProcessAllAssets: 120.915ms
+		VCAutoAddAssetPostprocess 1.687ms
+		MonoPostProcessAllAssets: 118.581ms
+			AssetPostprocessor.OnPostprocessAllAssets 26.353ms
+			StyleCatalogPostProcessor.OnPostprocessAllAssets 26.230ms
+			BuilderAssetPostprocessor.OnPostprocessAllAssets 14.908ms
+			WindowAssetPostprocessingWatcher.OnPostprocessAllAssets 13.053ms
+			SyncVS.PostprocessSyncProject 7.368ms
+			AssetChangedListener.OnPostprocessAllAssets 4.123ms
+			TextAssetPostProcessor.OnPostprocessAllAssets 2.781ms
+			RetainedModeAssetPostprocessor.OnPostprocessAllAssets 2.381ms
+			EditModeScopePostprocessor.OnPostprocessAllAssets 1.356ms
+			SpeedTree9Postprocessor.OnPostprocessAllAssets 1.217ms
+			ArtifactBrowserPostProcessor.OnPostprocessAllAssets 0.841ms
+			AudioMixerPostprocessor.OnPostprocessAllAssets 0.730ms
+			ReferencedClipsPostProcessor.OnPostprocessAllAssets 0.578ms
+			AudioContainerPostProcessor.OnPostprocessAllAssets 0.464ms
+			AssetEvents.OnPostprocessAllAssets 0.356ms
+			TerrainToolbarOverlayPostProcessor.OnPostprocessAllAssets 0.310ms
+			AssetDatabaseCallbacks.OnPostprocessAllAssets 0.244ms
+			SpeedTreePostProcessor.OnPostprocessAllAssets 0.230ms
+			ConfigAssetsTracker.OnPostprocessAllAssets 0.205ms
+			ScenarioDriftAssetsTracker.OnPostprocessAllAssets 0.192ms
+			RenderPipelineGlobalSettingsPostprocessor.OnPostprocessAllAssets 0.137ms
+	PostAssetChangesProfiler: 4.054ms
+	UnloadStreamsBegin: 2.424ms
+	GenerateScriptTypeHashes: 0.441ms
+	GenerateScriptTypeSerializationHashes: 1.361ms
+	Untracked: 883.542ms
+
+Application.AssetDatabase Initial Refresh End
+Scanning for USB devices : 4.747ms
+Initializing Unity extensions:
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Застава слов
+GetVirtualKey: Could not map char: z (122) to any virtual key
+GetVirtualKey: Could not map char: y (121) to any virtual key
+GetVirtualKey: Could not map char: x (120) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: v (118) to any virtual key
+GetVirtualKey: Could not map char: V (86) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: i (105) to any virtual key
+GetVirtualKey: Could not map char: l (108) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: k (107) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: P (80) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: g (103) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: o (111) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: u (117) to any virtual key
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 31 unused Assets / (0.5 MB). Loaded Objects now: 669.
+Memory consumption went from 188.2 MB to 187.6 MB.
+Total: 6.494100 ms (FindLiveObjects: 0.061500 ms CreateObjectMapping: 0.014700 ms MarkObjects: 6.137000 ms  DeleteObjects: 0.277200 ms)
+
+GetVirtualKey: Could not map char: z (122) to any virtual key
+GetVirtualKey: Could not map char: y (121) to any virtual key
+GetVirtualKey: Could not map char: x (120) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: v (118) to any virtual key
+GetVirtualKey: Could not map char: V (86) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: d (100) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: i (105) to any virtual key
+GetVirtualKey: Could not map char: l (108) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: k (107) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: p (112) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: r (114) to any virtual key
+GetVirtualKey: Could not map char: P (80) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: g (103) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: f (102) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: a (97) to any virtual key
+GetVirtualKey: Could not map char: n (110) to any virtual key
+GetVirtualKey: Could not map char: o (111) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: s (115) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: b (98) to any virtual key
+GetVirtualKey: Could not map char: c (99) to any virtual key
+GetVirtualKey: Could not map char: u (117) to any virtual key
+ZASTAVA WAVE: 1 Defeat; buildings=0, defeated=0, lost=1, wood=2, gold=2; 
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:RunWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:782)
+Zastava.PrototypeBuild:VerifyNavigation (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:224)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:100)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 1 Preparation; buildings=2, defeated=7, lost=0, wood=24, gold=0; МОСТ=30, ЁЛКА=100
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:RunWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:782)
+Zastava.PrototypeBuild:VerifyEconomy (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:247)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:105)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 1 Preparation; buildings=2, defeated=7, lost=0, wood=26, gold=2; МОСТ=100, ЁЛКА=34
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:RunWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:782)
+Zastava.PrototypeBuild:VerifyVertical (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:312)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:106)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 1 Preparation; buildings=3, defeated=7, lost=0, wood=26, gold=2; МОСТ=100, ЁЛКА=100, ВРАЧ=100
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:RunWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:782)
+Zastava.PrototypeBuild:VerifyTutorial (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:502)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:114)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 2 Preparation; buildings=5, defeated=9, lost=0, wood=54, gold=2; МОСТ=100, ЁЛКА=100, ВРАЧ=100, ДОЗОР=100, ЩИТ=120
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:RunWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:782)
+Zastava.PrototypeBuild:VerifyTutorial (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:508)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:114)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 3 Preparation; buildings=5, defeated=12, lost=0, wood=74, gold=2; МОСТ=100, ЁЛКА=100, ВРАЧ=100, ДОЗОР=100, ЩИТ=108
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:VerifyTutorial (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:514)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:114)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 4 Preparation; buildings=6, defeated=15, lost=0, wood=74, gold=2; МОСТ=100, ЁЛКА=100, ВРАЧ=100, ДОЗОР=100, ЩИТ=108, ЛУК=59
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:VerifyTutorial (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:526)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:114)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+ZASTAVA WAVE: 5 Victory; buildings=4, defeated=18, lost=2, wood=74, gold=2; МОСТ=100, ЁЛКА=100, ВРАЧ=100, ДОЗОР=80
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:FinishWave (Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:825)
+Zastava.PrototypeBuild:VerifyTutorial (Zastava.WordCatalog) (at Assets/Editor/PrototypeBuild.cs:538)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:114)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 825)
+
+Worker ready: AssetImportWorkerHW0 0
+ZASTAVA META: победный словарь, первое начисление, покупки с зависимостями, повторное открытие профиля и применение бонусов.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:VerifyMetaProgress (Zastava.WordCatalog,Zastava.Battle) (at Assets/Editor/PrototypeBuild.cs:736)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:115)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 736)
+
+ZASTAVA VERIFY: 509640 форм, 50009 лемм, повторяемые уровни, независимые буквы, маршруты, экономика, эффекты, победа, поражение и сохранение метапрогрессии.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+Zastava.PrototypeBuild:Verify () (at Assets/Editor/PrototypeBuild.cs:116)
+
+(Filename: Assets/Editor/PrototypeBuild.cs Line: 116)
+
+Microsoft Media Foundation video decoding to texture disabled: graphics device is Null, only Direct3D 11 and Direct3D 12 (only on desktop) are supported for hardware-accelerated video decoding.
+[Project] Loading completed in 14.439 seconds
+	Project init time: 				8.812 seconds
+		Template init time: 		0.000 seconds
+		Package Manager init time: 		0.970 seconds
+		Asset Database init time: 		0.742 seconds
+		Global illumination init time: 	0.005 seconds
+		Assemblies load time: 			2.173 seconds
+		Unity extensions init time: 	0.001 seconds
+		Asset Database refresh time: 	4.512 seconds
+	Scene opening time: 			5.373 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1797330636347,"processId":10212,"projectLoad":14.4387244,"projectInit":8.8120351,"templateInit":0.0,"packageManagerInit":0.9704854,"assetDatabaseInit":0.7424922,"globalIlluminationInit":0.0051465,"assembliesLoad":2.1731986,"unityExtensionsInit":0.0005698,"assetDatabaseRefresh":4.5123342,"sceneOpening":5.3731351}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1797330636347,"processId":10212,"editorVersion":"6000.5.5f1 (d16e074b49fd)","branch":"6000.5/staging","buildType":"Release","platform":"Windows"}
+[Licensing::Client] Successfully resolved entitlement details
+Start Indexing on Editor startup
+[Indexing] Starting Initial Indexing for Assets
+[UnityConnectServicesConfig] config is NOT valid, switching to default
+Created GICache directory at C:/Users/Рома Кот/AppData/LocalLow/Unity/Caches/GiCache. Took: 0.275s, timestamps: [14.528 - 14.803]
+[Worker0] Imported GUID: 51fa60bb2bd1e5bc74e8cc95a7bfd5b7 - Path: Packages/com.unity.modules.ui/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'f5862c4d6e5b344a94d49444610b42bc') in 0.8672207 seconds
+[Worker0] Imported GUID: 1172b74c544eac645932015a5cd9df65 - Path: Assets/Scripts/LevelPlan.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '3f15c172a25520b5288a4327ab25af7d') in 0.0961552 seconds
+[Worker0] Imported GUID: 1497f4abe6408e342af64b9ce9d7a4a5 - Path: Assets/Editor/PrototypeBuild.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '6bd798c77e73d103e884c94ce60f38a6') in 0.0149819 seconds
+[Worker0] Imported GUID: 8a752aaaadd2410dd9a84e01c1bace9f - Path: Packages/com.unity.modules.uielements/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'f406888352a3dad869cfd2290cd11909') in 0.0092436 seconds
+[Worker0] Imported GUID: f497230711f086943a8aab9bd7c1b513 - Path: Assets/Scripts/MetaProgress.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '3f79a8a56d3394785bc245616f5b3aaf') in 0.0090647 seconds
+[Worker0] Imported GUID: cd561f5f687aed43bf280c27a84f79e3 - Path: Packages/com.unity.modules.screencapture/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '72dea4dc026ac06c76228aa5ab7e0bb1') in 0.0138816 seconds
+[Worker0] Imported GUID: be13c398521e3c1ad21fb9da30ab2ab6 - Path: Packages/com.unity.modules.imgui/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '26764f78f4178f495691441fb677d0d3') in 0.0081801 seconds
+[Worker0] Imported GUID: 1dd33ba5bfbe8d849b85194fddef9907 - Path: Assets/Scripts/Combat.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '0d4c4cf57f7287ddfd1a857160f5c56e') in 0.0325439 seconds
+[Worker0] Imported GUID: 4f0f9b9f3ed97ad2b9ba8f1a8e4666c2 - Path: Packages/com.unity.modules.uielements/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '7c350a23db14e768ca90941846958a65') in 0.0994107 seconds
+[Worker0] Imported GUID: 859f9c5cd6d7f954a9d545637ce1b418 - Path: Assets/Scripts/TimedStrength.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'bcf30cca2ae9113cd0fb791a6229631e') in 0.0056527 seconds
+[Worker0] Imported GUID: 40bf3cec17fa0b49fe04443c8332d638 - Path: Packages/com.unity.modules.jsonserialize/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'ecac43b3b41c63d72af679974e9efb20') in 0.058875 seconds
+[Worker0] Imported GUID: f61ccd67c26a4d12b9965a6b981dd21a - Path: Assets/Scripts/HandWordScanner.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'fe7740a1e95d22a40f0364c746175280') in 0.0125074 seconds
+[Worker0] Imported GUID: 232bcc8cb61855f48bf92354641171cf - Path: Assets/UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'f72c6d838383a44d14e2cd85ea89d589') in 0.6265592 seconds
+[Worker0] Imported GUID: 266655f5cfb00d944ab26e38b8e8c390 - Path: Assets/Scripts/Harvest.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'de5ba58f137221045a19749826a2b357') in 0.0068713 seconds
+[Worker0] Imported GUID: 5c1ee4056d0ac7ad3c5a16597fcaa38a - Path: Packages/com.unity.modules.physics/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '9ba98edaa8258f5a5d7fd7159d4b2828') in 0.0243113 seconds
+[Worker0] Imported GUID: 44c86a4586e73ad459630309a37c5930 - Path: Assets/Resources/Catalog.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '126f6d30de22a4371d47e821d62cda7b') in 0.0515478 seconds
+[Worker0] Imported GUID: b66528a56fa40684da18c82b3152e2a7 - Path: Assets/Scripts/PrototypeView.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '4a0f1d9bb28e49836c44242c7dd47694') in 0.0070002 seconds
+[Worker0] Imported GUID: 830a36a23cf3ab1e61fa47940a6dc35e - Path: Packages/com.unity.modules.imageconversion/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '8f74754e72bc5a29aed1dbe3ee0270b8') in 0.0151558 seconds
+[Worker0] Imported GUID: db8e609a39b9b231fccc54e5fa4cbd1b - Path: Packages/com.unity.modules.animation/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'dbfda17d49ed9cac67ac95640f0f3345') in 0.0097988 seconds
+[Worker0] Imported GUID: 80beef77cb19e713c7c2d481b65ed485 - Path: Packages/com.unity.modules.screencapture/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '706abca277831807426f886cc4b41c98') in 0.0525013 seconds
+[Worker0] Imported GUID: 50b4991a0803f314ab27539a30e84fd6 - Path: Assets/Resources/ZastavaPanelTextSettings.asset - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'a7e3c64ee3ff55464f2c98cf3563510d') in 0.0489886 seconds
+[Worker0] Imported GUID: 7f3f863924c14d84cb381b684ce82beb - Path: Assets/Scripts/Navigation.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'bedf885d2ae35ed8bff0bb1de99e4e3a') in 0.0199231 seconds
+[Worker0] Imported GUID: eefbdfd9612798f428ca61beec554dda - Path: Assets/Scripts/PanelsView.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'fb68bf098e4a8a2bcc0bb6812c54e575') in 0.0076735 seconds
+[Worker0] Imported GUID: 42fe78c8fe682715a2cb531422e6ccb3 - Path: Packages/com.unity.modules.imgui/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '6e3d3fc6f7cfb625a90dab0e4d5d5ed8') in 0.0276771 seconds
+[Worker0] Imported GUID: 953fab16d15d5885b3600fcd6388b2ad - Path: Packages/com.unity.modules.imageconversion/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '350cae4720425eb02885b8211fb8e4f7') in 0.0753995 seconds
+[Worker0] Imported GUID: 1a4266815e998967becf686f9c71f0a6 - Path: Packages/com.unity.modules.physics/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '4ece1a672f0f3fe13436524e705040c3') in 0.0211283 seconds
+[Worker0] Imported GUID: 76017a86504eced4dba1fae87daa4442 - Path: Assets/Scripts/BattleLayout.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '8506bbf01ca1ae6b2f96464e25971683') in 0.0265208 seconds
+[Worker0] Imported GUID: e6a135e3ea9cb46795d1b0e05ac3e1e5 - Path: Packages/com.unity.modules.jsonserialize/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '329da8a3d57f7b7b843c4fbf10c32b4e') in 0.0066813 seconds
+[Worker0] Imported GUID: 4296a8bed8dda0746be7223ef0c688b4 - Path: Assets/Resources/Lexicon.bytes - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '617efe187f0c93b505a1bccbe3813b3b') in 0.0579155 seconds
+[Worker0] Imported GUID: 9cdf0d43ccd418d4682898d87b7c4662 - Path: Assets/Resources/ZastavaMobilePanelSettings.asset - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '56fec4c74960447826f9109a3ca7d234') in 0.1129054 seconds
+[Worker0] Imported GUID: af3e39d14efc75f46adfc7be85396683 - Path: Assets/Scenes/Outpost.unity - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'e04122db2631ab0b420ea8f139fde686') in 0.0240172 seconds
+[Worker0] Imported GUID: 0bf4cce21158f104488f666e7b168e8f - Path: Assets/Scripts/BattleDock.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'd7bc5cb5a60f69ce52e79e7e5c632658') in 0.0053212 seconds
+[Worker0] Imported GUID: 9b1a5759726ef9d39a0ab82047b615f1 - Path: Packages/com.unity.modules.hierarchycore/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '1144eec2d307c2eb624e314e0084c009') in 0.0409165 seconds
+[Worker0] Imported GUID: 23d215b60bba7514ca7b40599b1dc646 - Path: Assets/Scripts/MetaView.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '17742fa58fb7fdb4846512e226cac14f') in 0.0100222 seconds
+[Worker0] Imported GUID: 832d4ceb234b4933b8a29829e76fa8a5 - Path: Assets/Scripts/PrototypeView.MobileUi.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '0e063ae95a34934825d79e6dffa2f5a0') in 0.0070978 seconds
+[Worker0] Imported GUID: bfd567a3d1631a761bca9e99fa53d86d - Path: Packages/com.unity.modules.ui/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '1993c6bc0195292b5c71dc05bfe4a180') in 0.025959 seconds
+[Worker0] Imported GUID: 7ef8348b8ea834d7e1bc214b07f7fb87 - Path: Packages/com.unity.modules.animation/package.json - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'e4af434a4e6e7ebc41f2680e3b7e496c') in 0.0206044 seconds
+[Worker0] Imported GUID: 3947c129856f2444785f02e7cc7b432a - Path: Assets/Scripts/Battle.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'd3ed24e4f4af152654ff93a8a01cb3e0') in 0.0067626 seconds
+[Worker0] Imported GUID: d0e9ce320a34443468774bd7c5926869 - Path: Assets/Scripts/BoardView.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'f992096ec001181497e4c7ec59ff233c') in 0.0100252 seconds
+[Worker0] Imported GUID: d104359075a97392b803d3d5aebc77f7 - Path: Packages/com.unity.modules.hierarchycore/package.ModuleCompilationTrigger - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: 'da3b41d81d4fbf3d754474d4c11ea304') in 0.0085836 seconds
+[Worker0] Imported GUID: a434a785cb7be7c4c85beb0e3e6256b6 - Path: Assets/Scripts/WordCatalog.cs - Importer: ScriptedImporter/UnityEditor.QuickSearchModule:UnityEditor.Search:ASIAI0B -> (ImportResultId: '36dddc946503be95f825fe3dd0a83862') in 0.0249968 seconds
+TrimDiskCacheJob: Current cache size 1mb

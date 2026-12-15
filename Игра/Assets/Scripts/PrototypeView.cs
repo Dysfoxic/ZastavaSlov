@@ -124,6 +124,17 @@ namespace Zastava
                         battle.Hand.AddRange("СТРЕЛЯЮЩАЯ".Select(letter => new Tile(letter)));
                         selected = null;
                     }
+                    int handOption = Array.IndexOf(args, "-zastava-hand");
+                    if (handOption >= 0 && handOption + 1 < args.Length)
+                    {
+                        string hand = args[handOption + 1].Trim().ToUpperInvariant();
+                        if (hand.Length > 30 || hand.Any(letter => !catalog.IsLetter(letter)))
+                            throw new ArgumentException("-zastava-hand accepts at most 30 letters from the game catalog.");
+                        battle.Hand.Clear();
+                        battle.Hand.AddRange(hand.Select(letter => new Tile(letter)));
+                        selected = null;
+                        Debug.Log($"ZASTAVA TEST HAND: {hand}");
+                    }
                 }
             }
         }
@@ -310,7 +321,7 @@ namespace Zastava
                 GUI.enabled = enabled && !restartPrompt && !battle.Finished;
                 if (mobile)
                 {
-                    if (mobileHud == null || !mobileHud.IsExpanded)
+                    if (mobileHud == null || !mobileHud.HasModal)
                         DrawBattlefield();
                 }
                 else

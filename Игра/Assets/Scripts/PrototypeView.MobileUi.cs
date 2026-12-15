@@ -54,6 +54,7 @@ namespace Zastava
             private Vector2 pressPoint, lastPoint;
             private bool pointerHeld, moved;
             private bool pointerCapturedByUi;
+            private bool pointerEventsEnabled;
             private int suppressWorldClickFrame = -1;
             private VisualElement expandedCard;
             private HandWordMatch expandedMatch;
@@ -145,6 +146,35 @@ namespace Zastava
                 descriptionScroll.pickingMode = PickingMode.Position;
                 BuildHeaderButtons();
                 BuildDockButtons();
+                RegisterPointerEvents();
+            }
+
+            private void RegisterPointerEvents()
+            {
+                root.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (evt.button != 0) return;
+                    BeginPointer(evt.position);
+                    if (pointerKind != PointerKind.None && overlay.style.display != DisplayStyle.Flex)
+                        root.CapturePointer(evt.pointerId);
+                }, TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerMoveEvent>(evt =>
+                {
+                    if (pointerHeld) MovePointer(evt.position);
+                }, TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerUpEvent>(evt =>
+                {
+                    if (evt.button != 0 || !pointerHeld) return;
+                    MovePointer(evt.position);
+                    EndPointer(evt.position);
+                    if (root.HasPointerCapture(evt.pointerId)) root.ReleasePointer(evt.pointerId);
+                }, TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerCancelEvent>(evt =>
+                {
+                    CancelPointer();
+                    if (root.HasPointerCapture(evt.pointerId)) root.ReleasePointer(evt.pointerId);
+                }, TrickleDown.TrickleDown);
+                pointerEventsEnabled = true;
             }
 
             private static VisualElement AddPanel(VisualElement parent, string name, Color color)
@@ -303,11 +333,12 @@ namespace Zastava
                 else
                 {
                     waveLabel.style.fontSize = 15;
-                    SetButton("wave-button", new Rect(value.Width - 166, 45, 158, 34));
-                    SetButton("pause-button", new Rect(value.Width - 124, 45, 78, 34));
-                    SetButton("speed-button", new Rect(value.Width - 42, 45, 34, 34));
-                    SetButton("spell-reserve", new Rect(value.Width * 0.40f, 43, value.Width * 0.27f, 31));
-                    SetButton("summary-button", new Rect(value.Width * 0.69f, 43, value.Width * 0.21f, 31));
+                    float actionsX = value.Width - 252;
+                    SetButton("wave-button", new Rect(actionsX, 45, 150, 34));
+                    SetButton("pause-button", new Rect(actionsX, 45, 92, 34));
+                    SetButton("speed-button", new Rect(actionsX + 100, 45, 64, 34));
+                    SetButton("spell-reserve", new Rect(8, 43, 142, 31));
+                    SetButton("summary-button", new Rect(158, 43, 112, 31));
                 }
 
                 float contentWidth = Mathf.Min(value.Width, 720);
@@ -349,20 +380,20 @@ namespace Zastava
                 float height = Mathf.Max(0, value.Cards.height - 4);
                 cardsRow.style.top = 0;
                 cardsRow.style.height = height;
-                cardsRow.style.width = Mathf.Max(contentWidth, matches.Count * 96 + 18);
-                cardsRow.style.left = -cardsOffset + contentX;
+                cardsRow.style.width = Mathf.Max(contentWidth, matches.Count * BattleLayout.MobileCardPitch + 32);
                 foreach (var element in cardMatches.Keys.ToArray())
                 {
                     var match = cardMatches[element];
                     int index = matches.FindIndex(entry => entry.Key == match.Key);
                     if (index < 0) continue;
-                    element.style.left = 8 + index * 94;
-                    element.style.top = 18;
-                    element.style.width = 112;
-                    element.style.height = height - 20;
+                    element.style.left = 8 + index * BattleLayout.MobileCardPitch;
+                    element.style.top = BattleLayout.MobileCardTop;
+                    element.style.width = BattleLayout.MobileCardWidth;
+                    element.style.height = Mathf.Max(0, height - BattleLayout.MobileCardTop - 1);
                 }
-                float total = Mathf.Max(0, matches.Count * 94 + 18 - contentWidth);
+                float total = MobileUiGeometry.HorizontalScrollMax(matches.Count, contentWidth, BattleLayout.MobileCardPitch);
                 cardsOffset = Mathf.Clamp(cardsOffset, 0, total);
+                cardsRow.style.left = contentX - cardsOffset;
             }
 
             private void PositionInspector(BattleLayout value, float contentWidth, float contentX)
@@ -580,6 +611,11 @@ namespace Zastava
                 FindButton("speed-button").Q<Label>().text = owner.speed + "×";
                 FindButton("spell-reserve").Q<Label>().text = $"Запас {owner.battle.Spells.Count}/2";
                 FindButton("undo-reorder").style.display = owner.battle.CanUndoHandReorder ? DisplayStyle.Flex : DisplayStyle.None;
+                if (owner.battle.Phase != Phase.Preparation)
+                {
+                    FindButton("hand-up").style.display = DisplayStyle.None;
+                    FindButton("hand-down").style.display = DisplayStyle.None;
+                }
                 bool cancelCast = owner.battle.Phase == Phase.Wave && owner.intent == Intent.Cast;
                 FindButton("cancel-action").style.display = act || cancelCast ? DisplayStyle.Flex : DisplayStyle.None;
                 if (cancelCast)
@@ -594,7 +630,8 @@ namespace Zastava
                     entry.Key.style.borderTopColor = border;
                 }
                 dock.style.display = selected || act ? DisplayStyle.None : DisplayStyle.Flex;
-                cardsRegion.style.display = selected || act ? DisplayStyle.None : DisplayStyle.Flex;
+                cardsRegion.style.display = owner.battle.Phase == Phase.Preparation && !selected && !act
+                    ? DisplayStyle.Flex : DisplayStyle.None;
                 inspector.style.display = selected ? DisplayStyle.Flex : DisplayStyle.None;
                 if (act)
                 {
@@ -678,7 +715,8 @@ namespace Zastava
                     : Array.Empty<HandWordMatch>());
                 handRevision = owner.battle.HandRevision;
                 renderedPhase = (int)owner.battle.Phase;
-                cardsOffset = Mathf.Clamp(cardsOffset, 0, Mathf.Max(0, matches.Count * 94 + 18 - Mathf.Min(layout.Width, 720)));
+                cardsOffset = Mathf.Clamp(cardsOffset,
+                    0, MobileUiGeometry.HorizontalScrollMax(matches.Count, Mathf.Min(layout.Width, 720), BattleLayout.MobileCardPitch));
                 RenderCardsAndTiles();
             }
 
@@ -724,10 +762,14 @@ namespace Zastava
                 card.userData = match;
                 cardMatches[card] = match;
                 cardsRow.Add(card);
-                var role = match.Word.readings.Length > 1 ? $"{match.Word.readings.Length} разбора" : match.Word.readings[0].label;
+                var role = match.Word.readings.Length > 1 ? $"{match.Word.readings.Length} знач." : CompactRole(match.Word.readings[0]);
                 card.Q<Label>("card-role").text = role;
                 float bonus = owner.battle.LetterDamage(match.Word.word);
-                card.Q<Label>("card-cost").text = bonus > 0 ? $"{match.Word.price} очк. · +{bonus}" : $"{match.Word.price} очк.";
+                string costText = bonus > 0
+                    ? $"Цена {match.Word.price} · буквы +{bonus:0.#}" : $"Цена {match.Word.price}";
+                card.Q<Label>("card-cost").text = costText;
+                card.Q<Label>("card-cost").style.fontSize = Mathf.Clamp(116f / Mathf.Max(1, costText.Length) / 0.58f, 7, 9);
+                card.Q<Label>("card-title").style.fontSize = BattleLayout.MobileCardTitleFontSize(match.Word.word.Length);
             }
 
             private VisualElement NewCard(Word word, Reading reading, bool savedSpell)
@@ -754,13 +796,16 @@ namespace Zastava
                 SetRect(icon, new Rect(7, 3, 22, 21));
                 var title = Label(card, "card-title", word.word, 14, Ink, true);
                 title.style.unityTextAlign = TextAnchor.MiddleLeft;
-                SetRect(title, new Rect(29, 3, 76, 21));
-                var role = Label(card, "card-role", reading.label, 9, (Color)new Color32(73, 82, 71, 255), false);
+                SetRect(title, new Rect(29, BattleLayout.MobileCardTitleTop,
+                    BattleLayout.MobileCardWidth - 34, BattleLayout.MobileCardTitleHeight));
+                var role = Label(card, "card-role", CompactRole(reading), 8, (Color)new Color32(73, 82, 71, 255), false);
                 role.style.unityTextAlign = TextAnchor.MiddleLeft;
-                SetRect(role, new Rect(8, 27, 96, 15));
-                var cost = Label(card, "card-cost", $"{word.price} очк.", 10, (Color)new Color32(83, 73, 53, 255), true);
+                SetRect(role, new Rect(8, BattleLayout.MobileCardRoleTop,
+                    BattleLayout.MobileCardWidth - 16, BattleLayout.MobileCardRoleHeight));
+                var cost = Label(card, "card-cost", $"Цена {word.price}", 9, (Color)new Color32(83, 73, 53, 255), true);
                 cost.style.unityTextAlign = TextAnchor.MiddleLeft;
-                SetRect(cost, new Rect(8, 42, 96, 15));
+                SetRect(cost, new Rect(8, BattleLayout.MobileCardCostTop,
+                    BattleLayout.MobileCardWidth - 16, BattleLayout.MobileCardCostHeight));
 
                 var detail = new VisualElement { name = "card-detail", pickingMode = PickingMode.Position };
                 detail.style.position = Position.Absolute;
@@ -831,6 +876,12 @@ namespace Zastava
                 return card;
             }
 
+            private static string CompactRole(Reading reading) => reading.kind == "tower" ? "Башня"
+                : reading.kind == "harvester" ? "Сборщик"
+                : reading.kind == "adjective" ? "Прилагательное · мод"
+                : reading.kind == "participle" ? "Причастие · мод"
+                : "Заклинание";
+
             private static string TypeIcon(Reading reading) => reading.kind == "tower" ? "⌂"
                 : reading.kind == "harvester" ? "▲" : reading.kind == "adjective" ? "◆"
                 : reading.kind == "participle" ? "✦" : "✧";
@@ -843,8 +894,14 @@ namespace Zastava
 
             private void RenderHand()
             {
-                if (owner.battle == null || owner.battle.Phase != Phase.Preparation)
+                if (owner.battle == null)
                     return;
+                if (owner.battle.Phase != Phase.Preparation)
+                {
+                    FindButton("hand-up").style.display = DisplayStyle.None;
+                    FindButton("hand-down").style.display = DisplayStyle.None;
+                    return;
+                }
                 tileViews.Clear();
                 handViewport.Clear();
                 float contentWidth = Mathf.Min(layout.Width, 720);
@@ -893,15 +950,11 @@ namespace Zastava
                         stone.style.backgroundColor = (Color)new Color32(242, 228, 185, 255);
                     var glyph = Label(stone, "letter-glyph", tileData.Letter.ToString(), Mathf.Clamp(Mathf.RoundToInt(tile * 0.53f), 18, 26), Ink, true);
                     glyph.style.position = Position.Absolute;
-                    glyph.style.left = 0;
-                    glyph.style.top = 0;
-                    glyph.style.right = 0;
-                    glyph.style.bottom = 0;
-                    if (owner.battle.LetterBonus(tileData.Letter) > 0)
-                    {
-                        var badge = Label(stone, "letter-upgrade-badge", "+" + owner.battle.LetterBonus(tileData.Letter), 8, Amber, true);
-                        SetRect(badge, new Rect(tile - 19, tile - 14, 17, 12));
-                    }
+                    SetRect(glyph, new Rect(0, 0, tile, tile - 13));
+                    var priceAndUpgrade = Label(stone, "letter-price-and-upgrade",
+                        MobileUiGeometry.LetterCostText(owner.catalog.Price(tileData.Letter), owner.battle.LetterBonus(tileData.Letter)),
+                        9, (Color)new Color32(65, 57, 43, 255), true);
+                    SetRect(priceAndUpgrade, new Rect(1, tile - 14, tile - 2, 13));
                     handViewport.Add(stone);
                     tileViews[tileData] = stone;
                 }
@@ -974,7 +1027,9 @@ namespace Zastava
                     AddSection(scroll, "Характеристики", stats);
                 }
                 if (reading.grammar.Length > 0)
-                    AddSection(scroll, "Грамматика", string.Join(" · ", reading.grammar.Select(index => owner.catalog.grammar[index])));
+                    AddSection(scroll, "Характеристики слова", string.Join(" · ", reading.grammar
+                        .Select(index => MobileGrammarText.Format(owner.catalog.grammar[index]))
+                        .Where(value => !string.IsNullOrEmpty(value)).Distinct()));
                 var effects = owner.catalog.Effects(reading.effects).ToArray();
                 if (effects.Length > 0)
                 {
@@ -1294,6 +1349,7 @@ namespace Zastava
 
             private void TickPointer()
             {
+                if (pointerEventsEnabled) return;
                 if (Input.touchCount > 0)
                 {
                     var touch = Input.GetTouch(0);
@@ -1359,7 +1415,7 @@ namespace Zastava
                 }
                 foreach (var entry in cardMatches.Reverse())
                 {
-                    if (!IsVisibleInHierarchy(entry.Key) || !entry.Key.worldBound.Contains(point)) continue;
+                    if (!IsPointVisibleWithin(entry.Key, point)) continue;
                     pressedElement = entry.Key;
                     pressedMatch = entry.Value;
                     pointerKind = PointerKind.Card;
@@ -1368,7 +1424,7 @@ namespace Zastava
                 }
                 foreach (var entry in spellCards.Reverse())
                 {
-                    if (!IsVisibleInHierarchy(entry.Key) || !entry.Key.worldBound.Contains(point)) continue;
+                    if (!IsPointVisibleWithin(entry.Key, point)) continue;
                     pressedElement = entry.Key;
                     pressedSpell = entry.Value;
                     pointerKind = PointerKind.Spell;
@@ -1383,7 +1439,7 @@ namespace Zastava
                 }
                 foreach (var entry in tileViews)
                 {
-                    if (!IsVisibleInHierarchy(entry.Value) || !entry.Value.worldBound.Contains(point)) continue;
+                    if (!IsPointVisibleWithin(entry.Value, point)) continue;
                     pressedElement = entry.Value;
                     pressedTile = entry.Key;
                     pointerKind = PointerKind.Tile;
@@ -1400,10 +1456,25 @@ namespace Zastava
             private VisualElement FindButtonAt(Vector2 point)
             {
                 for (int index = buttons.Count - 1; index >= 0; index--)
-                    if (IsVisibleInHierarchy(buttons[index]) && buttons[index].worldBound.Contains(point))
+                    if (IsPointVisibleWithin(buttons[index], point))
                         return buttons[index];
                 return null;
             }
+
+            private static Rect VisibleWorldBound(VisualElement element)
+            {
+                Rect bounds = element.worldBound;
+                for (var parent = element.parent; parent != null; parent = parent.parent)
+                {
+                    if (parent.style.overflow.value != Overflow.Hidden)
+                        continue;
+                    bounds = MobileUiGeometry.Intersect(bounds, parent.worldBound);
+                }
+                return bounds;
+            }
+
+            private static bool IsPointVisibleWithin(VisualElement element, Vector2 point) =>
+                IsVisibleInHierarchy(element) && VisibleWorldBound(element).Contains(point);
 
             private static bool IsVisibleInHierarchy(VisualElement element)
             {
@@ -1762,5 +1833,57 @@ namespace Zastava
             mobileHoveredCell = null;
             SetNotice("Действие отменено. Плитки остались в руке.");
         }
+    }
+
+    internal static class MobileUiGeometry
+    {
+        public static string LetterCostText(int basePrice, int upgradeBonus) => $"Б{basePrice} +{upgradeBonus}";
+
+        public static float HorizontalScrollMax(int itemCount, float viewportWidth, float pitch) =>
+            Mathf.Max(0, itemCount * pitch + 32 - viewportWidth);
+
+        public static Rect Intersect(Rect bounds, Rect clip)
+        {
+            float xMin = Mathf.Max(bounds.xMin, clip.xMin);
+            float yMin = Mathf.Max(bounds.yMin, clip.yMin);
+            float xMax = Mathf.Min(bounds.xMax, clip.xMax);
+            float yMax = Mathf.Min(bounds.yMax, clip.yMax);
+            return Rect.MinMaxRect(xMin, yMin, Mathf.Max(xMin, xMax), Mathf.Max(yMin, yMax));
+        }
+
+        public static bool ContainsVisiblePoint(Rect bounds, Rect clip, Vector2 point) =>
+            Intersect(bounds, clip).Contains(point);
+    }
+
+    internal static class MobileGrammarText
+    {
+        private static readonly Dictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["NOUN"] = "существительное", ["ADJF"] = "полное прилагательное", ["ADJS"] = "краткое прилагательное",
+            ["GRND"] = "деепричастие", ["VERB"] = "глагол", ["INFN"] = "неопределённая форма глагола",
+            ["PRTF"] = "полное причастие", ["PRTS"] = "краткое причастие", ["Anum"] = "числительное",
+            ["Apro"] = "местоименное прилагательное", ["Abbr"] = "сокращение", ["Qual"] = "качественное",
+            ["Poss"] = "притяжательное", ["anim"] = "одушевлённое", ["inan"] = "неодушевлённое",
+            ["masc"] = "мужской род", ["femn"] = "женский род", ["neut"] = "средний род", ["ms-f"] = "общий род",
+            ["sing"] = "единственное число", ["plur"] = "множественное число", ["nomn"] = "именительный падеж",
+            ["gent"] = "родительный падеж", ["datv"] = "дательный падеж", ["accs"] = "винительный падеж",
+            ["ablt"] = "творительный падеж", ["loct"] = "предложный падеж", ["voct"] = "звательный падеж",
+            ["perf"] = "совершенный вид", ["impf"] = "несовершенный вид", ["tran"] = "переходный глагол",
+            ["intr"] = "непереходный глагол", ["actv"] = "действительный залог", ["pssv"] = "страдательный залог",
+            ["pres"] = "настоящее время", ["past"] = "прошедшее время", ["futr"] = "будущее время",
+            ["1per"] = "1-е лицо", ["2per"] = "2-е лицо", ["3per"] = "3-е лицо",
+            ["indc"] = "изъявительное наклонение", ["impr"] = "повелительное наклонение", ["incl"] = "побудительная форма",
+            ["excl"] = "восклицательная форма", ["Impe"] = "безличная форма", ["Impx"] = "безличная форма",
+            ["Fimp"] = "безличная форма", ["Fixd"] = "несклоняемое", ["Pltm"] = "только множественное число",
+            ["Sgtm"] = "только единственное число", ["Slng"] = "разговорное", ["Arch"] = "устаревшее",
+            ["Infr"] = "просторечное", ["Hypo"] = "уменьшительное", ["Supr"] = "превосходная степень",
+            ["Subx"] = "употребляется как существительное", ["Adjx"] = "употребляется как прилагательное",
+            ["GNdr"] = "род не указан", ["Inmx"] = "неизменяемое", ["Litr"] = "буквальное",
+            ["V-be"] = "", ["V-en"] = "", ["V-ie"] = "", ["V-sh"] = ""
+        };
+
+        public static string Format(string tags) => string.Join(", ", tags.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(tag => Labels.TryGetValue(tag, out var label) ? label : "")
+            .Where(label => !string.IsNullOrEmpty(label)).Distinct());
     }
 }

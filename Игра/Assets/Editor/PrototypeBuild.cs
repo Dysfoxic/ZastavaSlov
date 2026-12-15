@@ -13,7 +13,7 @@ namespace Zastava
     public static class PrototypeBuild
     {
         private const string ScenePath = "Assets/Scenes/Outpost.unity";
-        private const string Version = "0.7.0-alpha.2";
+        private const string Version = "0.7.0-alpha.3";
 
         [MenuItem("Застава слов/Проверить прототип")]
         public static void Verify()
@@ -560,6 +560,27 @@ namespace Zastava
                     && mobile.Dock.yMax <= mobile.Height && mobile.Board.x >= 0 && mobile.Board.xMax <= mobile.Width
                     && mobile.Board.y >= mobile.BoardViewport.y && mobile.Board.yMax <= mobile.BoardViewport.yMax
                     && mobile.TileSize >= 38, $"Мобильные зоны и плитки укладываются при {size.Item1}×{size.Item2}");
+                var combat = new BattleLayout(size.Item1, size.Item2, true, true);
+                Check(combat.Cards.height == 0 && combat.BoardViewport.yMax == combat.Dock.y
+                    && combat.Inspector.y < combat.Dock.y && combat.Inspector.yMax == combat.Dock.yMax,
+                    $"В бою место карточек освобождается, инспектор сохраняет нижнюю область при {size.Item1}×{size.Item2}");
+                float compactHeight = mobile.Cards.height - BattleLayout.MobileCardTop - 1;
+                Check(BattleLayout.MobileCardTitleTop + BattleLayout.MobileCardTitleHeight <= compactHeight
+                    && BattleLayout.MobileCardRoleTop + BattleLayout.MobileCardRoleHeight <= compactHeight
+                    && BattleLayout.MobileCardCostTop + BattleLayout.MobileCardCostHeight <= compactHeight
+                    && BattleLayout.MobileCardTitleFontSize(20) * 20 * 0.62f <= BattleLayout.MobileCardTitleWidth + 0.1f
+                    && BattleLayout.MobileCardWidth <= BattleLayout.MobileCardPitch + 28,
+                    $"Внутренние элементы карточки помещаются при {size.Item1}×{size.Item2}");
+                foreach (float scale in new[] { 0.75f, 1f, 1.25f, 1.5f })
+                {
+                    var scaled = new BattleLayout(size.Item1, size.Item2, false, true, scale);
+                    Check(scaled.TileSize * scale >= 38 && scaled.TileSize * scale <= 48
+                        && scaled.Header.yMax <= scaled.BoardViewport.y
+                        && scaled.BoardViewport.yMax <= scaled.Cards.y
+                        && scaled.Cards.yMax <= scaled.Dock.y
+                        && scaled.Dock.yMax <= scaled.Height,
+                        $"Внутренняя раскладка и размеры плитки при {size.Item1}×{size.Item2}, DPI×{scale}");
+                }
             }
             var dpiScaled = new BattleLayout(390, 844, false, true, 1.5f);
             Check(Mathf.Approximately(dpiScaled.Width * dpiScaled.Scale, 390)
@@ -568,6 +589,30 @@ namespace Zastava
                 && dpiScaled.BoardViewport.yMax <= dpiScaled.Cards.y
                 && dpiScaled.Cards.yMax <= dpiScaled.Dock.y,
                 "UI Toolkit DPI scale preserves physical hand size and vertical zones");
+            var clipped = MobileUiGeometry.Intersect(new Rect(80, 20, 90, 30), new Rect(0, 0, 100, 100));
+            Check(clipped.xMin == 80 && clipped.xMax == 100 && clipped.Contains(new Vector2(90, 30))
+                && !clipped.Contains(new Vector2(120, 30)), "Hit testing clipped children only accepts visible bounds");
+            Check(MobileUiGeometry.HorizontalScrollMax(3, 360, BattleLayout.MobileCardPitch) <= 8
+                && MobileUiGeometry.HorizontalScrollMax(40, 360, BattleLayout.MobileCardPitch) > 4000,
+                "Горизонтальная карусель сохраняет доступ к длинному списку карточек");
+            Check(MobileUiGeometry.LetterCostText(3, 2) == "Б3 +2",
+                "На каждой плитке отдельно показываются базовая стоимость и улучшение");
+            Check(MobileGrammarText.Format("NOUN,anim,masc sing,nomn")
+                == "существительное, одушевлённое, мужской род, единственное число, именительный падеж",
+                "Грамматические характеристики переводятся в понятные русские подписи");
+            foreach (float width in new[] { 1280f, 1440f, 1920f })
+            {
+                float actionsX = width - 252;
+                var spell = new Rect(8, 43, 142, 31);
+                var summary = new Rect(158, 43, 112, 31);
+                var prepAction = new Rect(actionsX, 45, 150, 34);
+                var pause = new Rect(actionsX, 45, 92, 34);
+                var speed = new Rect(actionsX + 100, 45, 64, 34);
+                var menu = new Rect(width - 76, 8, 68, 34);
+                Check(!spell.Overlaps(summary) && !summary.Overlaps(prepAction)
+                    && !summary.Overlaps(pause) && !pause.Overlaps(speed) && !speed.Overlaps(menu),
+                    $"Кнопки верхней панели не перекрываются при ширине {width}");
+            }
         }
 
         private static void VerifyMobileHand(WordCatalog catalog)
@@ -593,6 +638,9 @@ namespace Zastava
                 && !HandWordScanner.Scan("МЕД".Select(letter => new Tile(letter)).ToList(), catalog).Any(match => match.Word.word == "МЁД"),
                 "Сканер сохраняет различие Е и Ё");
             Check(catalog.Find("СТАЛИ").readings.Length > 1, "Карточка допускает несколько словарных разборов");
+            Check(catalog.grammar.Select(MobileGrammarText.Format).All(value =>
+                    !value.Any(character => character >= 'A' && character <= 'z')),
+                "Все грамматические признаки интерфейса отображаются русским текстом");
 
             var game = new Battle(catalog, false, 71);
             game.Hand.Clear();

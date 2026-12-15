@@ -4,11 +4,24 @@ namespace Zastava
 {
     internal readonly struct BattleLayout
     {
+        public const float MobileCardWidth = 136;
+        public const float MobileCardPitch = 112;
+        public const float MobileCardTop = 17;
+        public const float MobileCardTitleTop = 3;
+        public const float MobileCardTitleHeight = 22;
+        public const float MobileCardRoleTop = 25;
+        public const float MobileCardRoleHeight = 12;
+        public const float MobileCardCostTop = 37;
+        public const float MobileCardCostHeight = 12;
+        public const float MobileCardTitleWidth = MobileCardWidth - 34;
         public readonly bool Compact;
         public readonly bool MobileFirst;
         public readonly float Scale, Width, Height;
         public readonly Rect Board, BoardViewport, Header, Cards, Dock, Inspector;
         public readonly int HandColumns, TileSize;
+
+        public static float MobileCardTitleFontSize(int length) =>
+            Mathf.Clamp(MobileCardTitleWidth / Mathf.Max(1, length) / 0.62f, 8, 14);
 
         public BattleLayout(float screenWidth, float screenHeight, bool fighting, bool mobileFirst = false, float mobileScale = 1)
         {
@@ -23,7 +36,8 @@ namespace Zastava
                 float mobileDockHeight = Mathf.Clamp(Height * 0.25f, 184 / Scale, 276 / Scale);
                 Dock = new Rect(0, Height - mobileDockHeight, Width, mobileDockHeight);
                 float cardsHeight = Mathf.Clamp(Height * 0.10f, 72 / Scale, 96 / Scale);
-                Cards = new Rect(0, Dock.y - cardsHeight, Width, cardsHeight);
+                Cards = fighting ? new Rect(0, Dock.y, Width, 0)
+                    : new Rect(0, Dock.y - cardsHeight, Width, cardsHeight);
                 BoardViewport = new Rect(0, Header.yMax, Width, Mathf.Max(120 / Scale, Cards.y - Header.yMax));
                 float cell = Mathf.Min(Mathf.Max(1, Width - 20) / Battle.Width,
                     Mathf.Max(1, BoardViewport.height - 16) / Battle.Height);
@@ -31,10 +45,11 @@ namespace Zastava
                 float mobileBoardHeight = Battle.Height * cell;
                 Board = new Rect((Width - mobileBoardWidth) / 2,
                     BoardViewport.y + (BoardViewport.height - mobileBoardHeight) / 2, mobileBoardWidth, mobileBoardHeight);
-                Inspector = new Rect(0, Cards.y, Width, Dock.yMax - Cards.y);
+                float lowerWorkspaceTop = fighting ? Dock.y - cardsHeight : Cards.y;
+                Inspector = new Rect(0, lowerWorkspaceTop, Width, Dock.yMax - lowerWorkspaceTop);
                 HandColumns = 7;
                 TileSize = Mathf.Clamp(Mathf.FloorToInt((Width - 48 / Scale) / 7f - 4 / Scale),
-                    Mathf.CeilToInt(38 / Scale), Mathf.CeilToInt(48 / Scale));
+                    Mathf.CeilToInt(38 / Scale), Mathf.FloorToInt(48 / Scale));
                 return;
             }
             Scale = Mathf.Min(screenWidth / (Compact ? 1000 : 1440), screenHeight / (Compact ? 570 : 810));
