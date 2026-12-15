@@ -4,15 +4,16 @@ namespace Zastava
 {
     internal readonly struct BattleLayout
     {
-        public const float MobileCardWidth = 136;
-        public const float MobileCardPitch = 112;
-        public const float MobileCardTop = 17;
+        public const float MobileCardWidth = 82;
+        public const float MobileCardHeight = 112;
+        public const float MobileCardPitch = 64;
+        public const float MobileCardTop = 2;
         public const float MobileCardTitleTop = 3;
-        public const float MobileCardTitleHeight = 22;
-        public const float MobileCardRoleTop = 25;
-        public const float MobileCardRoleHeight = 12;
-        public const float MobileCardCostTop = 37;
-        public const float MobileCardCostHeight = 12;
+        public const float MobileCardTitleHeight = 20;
+        public const float MobileCardRoleTop = 24;
+        public const float MobileCardRoleHeight = 13;
+        public const float MobileCardCostTop = 91;
+        public const float MobileCardCostHeight = 15;
         public const float MobileCardTitleWidth = MobileCardWidth - 34;
         public readonly bool Compact;
         public readonly bool MobileFirst;
@@ -35,7 +36,7 @@ namespace Zastava
                 Header = new Rect(0, 0, Width, Mathf.Clamp(Height * 0.10f, 68 / Scale, 104 / Scale));
                 float mobileDockHeight = Mathf.Clamp(Height * 0.25f, 184 / Scale, 276 / Scale);
                 Dock = new Rect(0, Height - mobileDockHeight, Width, mobileDockHeight);
-                float cardsHeight = Mathf.Clamp(Height * 0.10f, 72 / Scale, 96 / Scale);
+                float cardsHeight = Mathf.Clamp(Height * 0.14f, 104 / Scale, 124 / Scale);
                 Cards = fighting ? new Rect(0, Dock.y, Width, 0)
                     : new Rect(0, Dock.y - cardsHeight, Width, cardsHeight);
                 BoardViewport = new Rect(0, Header.yMax, Width, Mathf.Max(120 / Scale, Cards.y - Header.yMax));

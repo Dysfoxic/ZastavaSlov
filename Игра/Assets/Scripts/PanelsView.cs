@@ -458,6 +458,10 @@ namespace Zastava
             Overlay(R(451, 303, 538, 250));
             Text(R(479, 332, 480, 47), "Вернуться в меню?", 30, Paper, true);
             Text(R(479, 386, 480, 42), "Текущая партия завершится.", 18, Muted);
+            if (Button(R(479, 426, 223, 32), MobileUiAudio.Enabled ? "Звук · вкл" : "Звук · выкл", PanelLight, Paper, true, 14))
+                MobileUiAudio.Toggle();
+            if (Button(R(716, 426, 244, 32), MobileUiMotion.Reduced ? "Анимация · меньше" : "Анимация · обычная", PanelLight, Paper, true, 14))
+                MobileUiMotion.Toggle();
             if (Button(R(479, 466, 223, 52), "Продолжить игру", PanelLight, Paper, true, 16))
                 restartPrompt = false;
             if (Button(R(716, 466, 244, 52), "В меню", Amber, Ink, true, 18))

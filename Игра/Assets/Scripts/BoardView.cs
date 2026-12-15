@@ -102,6 +102,14 @@ namespace Zastava
                 Border(R(square.x + 3, square.y + 3, CellSize - 6, CellSize - 6), Green, 3);
                 Text(R(square.x + 6, square.y + 4, CellSize - 12, CellSize - 8), previewMatch.Word.word[0].ToString(), 30, Paper, true, TextAnchor.MiddleCenter);
             }
+            if (layout.MobileFirst && mobileBuildingDrag != null && mobileHoveredCell.HasValue
+                && battle.CanPlace(mobileHoveredCell.Value))
+            {
+                var square = CellRect(mobileHoveredCell.Value);
+                Draw(R(square.x + 5, square.y + 5, CellSize - 10, CellSize - 10), new Color(0.65f, 0.83f, 0.50f, 0.24f));
+                Border(R(square.x + 3, square.y + 3, CellSize - 6, CellSize - 6), Amber, 2);
+                Text(R(square.x + 6, square.y + 4, CellSize - 12, CellSize - 8), mobileBuildingDrag.Letter.ToString(), 28, Paper, true, TextAnchor.MiddleCenter);
+            }
             foreach (var rock in battle.Level.Rocks)
                 DrawRock(rock);
             foreach (var deposit in battle.Deposits)

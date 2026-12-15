@@ -236,6 +236,7 @@ namespace Zastava
             mobileModTarget = null;
             mobileDragMatch = null;
             mobileHoveredCell = null;
+            mobileBuildingDrag = null;
             CancelIntent();
             paused = false;
             menu = false;

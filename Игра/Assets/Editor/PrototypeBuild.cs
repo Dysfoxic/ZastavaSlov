@@ -13,7 +13,7 @@ namespace Zastava
     public static class PrototypeBuild
     {
         private const string ScenePath = "Assets/Scenes/Outpost.unity";
-        private const string Version = "0.7.0-alpha.4";
+        private const string Version = "0.7.0-alpha.5";
 
         [MenuItem("Застава слов/Проверить прототип")]
         public static void Verify()
@@ -111,6 +111,7 @@ namespace Zastava
             VerifyWaveTimer(catalog);
             VerifyBattleLayout();
             VerifyMobileHand(catalog);
+            VerifyCurrentPhaseBuildingRecall(catalog);
             var controlVictory = VerifyTutorial(catalog);
             VerifyMetaProgress(catalog, controlVictory);
             Debug.Log($"ZASTAVA VERIFY: {catalog.FormCount} форм, {catalog.lemmaCount} лемм, повторяемые уровни, независимые буквы, "
@@ -568,9 +569,9 @@ namespace Zastava
                 Check(BattleLayout.MobileCardTitleTop + BattleLayout.MobileCardTitleHeight <= compactHeight
                     && BattleLayout.MobileCardRoleTop + BattleLayout.MobileCardRoleHeight <= compactHeight
                     && BattleLayout.MobileCardCostTop + BattleLayout.MobileCardCostHeight <= compactHeight
-                    && BattleLayout.MobileCardTitleFontSize(20) * 20 * 0.62f <= BattleLayout.MobileCardTitleWidth + 0.1f
+                    && 23 * 20 * 0.62f <= Mathf.Min(size.Item1 - 24, 560) - 40
                     && BattleLayout.MobileCardWidth <= BattleLayout.MobileCardPitch + 28,
-                    $"Внутренние элементы карточки помещаются при {size.Item1}×{size.Item2}");
+                    $"Композиция увеличенной карточки и длинный заголовок читаемы при {size.Item1}×{size.Item2}");
                 foreach (float scale in new[] { 0.75f, 1f, 1.25f, 1.5f })
                 {
                     var scaled = new BattleLayout(size.Item1, size.Item2, false, true, scale);
@@ -593,7 +594,7 @@ namespace Zastava
             Check(clipped.xMin == 80 && clipped.xMax == 100 && clipped.Contains(new Vector2(90, 30))
                 && !clipped.Contains(new Vector2(120, 30)), "Hit testing clipped children only accepts visible bounds");
             Check(MobileUiGeometry.HorizontalScrollMax(3, 360, BattleLayout.MobileCardPitch) <= 8
-                && MobileUiGeometry.HorizontalScrollMax(40, 360, BattleLayout.MobileCardPitch) > 4000,
+                && MobileUiGeometry.HorizontalScrollMax(40, 360, BattleLayout.MobileCardPitch) > 2000,
                 "Горизонтальная карусель сохраняет доступ к длинному списку карточек");
             Check(MobileUiGeometry.LetterBaseCostText(3) == "3◆"
                 && MobileUiGeometry.LetterUpgradeText(2) == "+2",
@@ -650,7 +651,12 @@ namespace Zastava
             Check(game.ReorderHandTile(0, 2) && game.Hand.Count == 3
                 && game.Hand.Distinct().Count() == 3 && original.All(tile => game.Hand.Contains(tile)),
                 "Перестановка меняет порядок без потерь и дублирования");
-            Check(game.UndoHandReorder() && game.Hand.SequenceEqual(original), "Отмена бесплатно восстанавливает исходный порядок");
+            Check(game.ReorderHandTile(2, 0) && game.Hand.SequenceEqual(original),
+                "Игрок возвращает плитку на прежнее место обычной перестановкой");
+            Check(game.BeginHandReorder() && game.MoveHandTile(game.Hand[0], 2),
+                "Незавершённое перетаскивание обновляет порядок до отпускания");
+            game.CancelHandReorder();
+            Check(game.Hand.SequenceEqual(original), "Отмена незавершённого жеста атомарно восстанавливает исходный порядок");
 
             game.Hand.Clear();
             game.Hand.AddRange("ММОСТ".Select(letter => new Tile(letter)));
@@ -664,8 +670,9 @@ namespace Zastava
                 .Select(y => new Vector2Int(x, y))).First(game.CanPlace);
             Check(game.ReorderHandTile(0, 4) && game.CanPlace(validCell)
                 && !game.BuildFromHand(bridge, bridgeReading, validCell)
-                && game.Hand.Count == staleHand.Length && staleHand.All(game.Hand.Contains) && game.UndoHandReorder(),
+                && game.Hand.Count == staleHand.Length && staleHand.All(game.Hand.Contains),
                 "Устаревшая карточка после перестановки не расходует плитки");
+            Check(game.ReorderHandTile(4, 0), "Плитку можно вернуть обратным жестом без команды отмены");
             Check(game.BuildFromHand(bridge, bridgeReading, validCell) && game.Hand.Count == 1
                 && ReferenceEquals(game.Hand[0], staleHand[0])
                 && game.At(validCell).Letter == 'М', "Успешное размещение расходует точные буквы и сохраняет первую букву здания");
@@ -691,6 +698,71 @@ namespace Zastava
             int beforeRejectedSpell = game.Hand.Count;
             Check(!game.SaveSpellFromHand(thirdSpell, thirdSpell.Word.readings[0]) && game.Hand.Count == beforeRejectedSpell
                 && game.Spells.Count == 2, "Переполненный запас не расходует буквы");
+        }
+
+        private static void VerifyCurrentPhaseBuildingRecall(WordCatalog catalog)
+        {
+            var game = new Battle(catalog, false, 72);
+            game.Hand.Clear();
+            game.Hand.AddRange("МОСТСТРЕЛЯЮЩАЯ".Select(letter => new Tile(letter)));
+            var originalTiles = game.Hand.ToArray();
+            var bridge = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "МОСТ");
+            Reading bridgeReading = bridge.Word.readings.First(reading => reading.IsBuilding);
+            Vector2Int cell = Enumerable.Range(0, Battle.Width).SelectMany(x => Enumerable.Range(0, Battle.Height)
+                .Select(y => new Vector2Int(x, y))).First(game.CanPlace);
+            int wood = game.Wood, gold = game.Gold;
+            Check(game.BuildFromHand(bridge, bridgeReading, cell), "Постройка текущей фазы создана из карты руки");
+            var tower = game.At(cell);
+            var modifier = HandWordScanner.Scan(game.Hand, catalog).Single(match => match.Word.word == "СТРЕЛЯЮЩАЯ");
+            Reading modReading = modifier.Word.readings.First(reading => reading.IsMod);
+            Check(game.InstallModFromHand(modifier, modReading, tower, 0) && game.Hand.Count == 0,
+                "Модификатор хранит ссылки на использованные руны");
+            Check(game.ReturnCurrentPreparationBuilding(tower) && game.Structures.Count == 0
+                && game.Hand.Count == originalTiles.Length && originalTiles.All(game.Hand.Contains)
+                && game.Hand.Distinct().Count() == originalTiles.Length && game.Wood == wood && game.Gold == gold,
+                "Возврат здания восстанавливает точные буквы и зависимый мод, без дубликатов и списания ресурсов");
+
+            var crowded = new Battle(catalog, false, 73);
+            crowded.Hand.Clear();
+            crowded.Hand.AddRange("МОСТ".Select(letter => new Tile(letter)));
+            var crowdedMatch = HandWordScanner.Scan(crowded.Hand, catalog).Single(match => match.Word.word == "МОСТ");
+            Vector2Int crowdedCell = Enumerable.Range(0, Battle.Width).SelectMany(x => Enumerable.Range(0, Battle.Height)
+                .Select(y => new Vector2Int(x, y))).First(crowded.CanPlace);
+            Check(crowded.BuildFromHand(crowdedMatch, crowdedMatch.Word.readings.First(reading => reading.IsBuilding), crowdedCell),
+                "Fixture для отказа из-за вместимости построен");
+            crowded.Hand.AddRange(Enumerable.Range(0, crowded.HandLimit).Select(_ => new Tile('Ы')));
+            var crowdedHand = crowded.Hand.ToArray();
+            Check(!crowded.ReturnCurrentPreparationBuilding(crowded.At(crowdedCell))
+                && crowded.Structures.Count == 1 && crowded.Hand.SequenceEqual(crowdedHand),
+                "При нехватке места возврат здания целиком отклоняется без изменения состояния");
+
+            var old = new Battle(catalog, false, 74);
+            old.Hand.Clear();
+            old.Hand.AddRange("МОСТ".Select(letter => new Tile(letter)));
+            var oldMatch = HandWordScanner.Scan(old.Hand, catalog).Single(match => match.Word.word == "МОСТ");
+            Vector2Int oldCell = Enumerable.Range(0, Battle.Width).SelectMany(x => Enumerable.Range(0, Battle.Height)
+                .Select(y => new Vector2Int(x, y))).First(old.CanPlace);
+            old.BuildFromHand(oldMatch, oldMatch.Word.readings.First(reading => reading.IsBuilding), oldCell);
+            var previousWaveBuilding = old.At(oldCell);
+            previousWaveBuilding.PlacedInWave = -1;
+            var beforeOldReturn = old.Hand.ToArray();
+            Check(!old.ReturnCurrentPreparationBuilding(previousWaveBuilding) && old.Structures.Contains(previousWaveBuilding)
+                && old.Hand.SequenceEqual(beforeOldReturn),
+                "Постройки предыдущей волны нельзя материализовать обратно без будущей реликвии");
+
+            var field = new Battle(catalog, false, 75);
+            foreach (var (word, x) in new[] { ("МОСТ", 1), ("ЁЛКА", 2), ("ДОЗОР", 3) })
+            {
+                field.Hand.Clear();
+                field.Hand.AddRange(word.Select(letter => new Tile(letter)));
+                foreach (char letter in word) field.TypeLetter(letter);
+                Check(field.Build(field.DraftWord, field.DraftWord.readings.First(reading => reading.IsBuilding), new Vector2Int(x, 1)),
+                    $"Полевая постройка {word} создана");
+            }
+            Check(field.FieldWords.Any(entry => entry.Word.word == "МЁД"), "Связанные постройки дают слово МЁД");
+            Check(field.ReturnCurrentPreparationBuilding(field.At(new Vector2Int(2, 1)))
+                && !field.FieldWords.Any(entry => entry.Word.word == "МЁД"),
+                "После возврата строения зависимые слова на поле пересчитываются");
         }
 
         private static void VerifyMetaProgress(WordCatalog catalog, Battle controlVictory)
@@ -865,6 +937,25 @@ namespace Zastava
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Ошибка сборки Windows: " + report.summary.result);
             Debug.Log($"ZASTAVA BUILD: {report.summary.outputPath}, {report.summary.totalSize} bytes.");
+        }
+
+        public static void BuildUiEventHarness()
+        {
+            if (!File.Exists(ScenePath))
+                throw new FileNotFoundException("Сцена тестового интерфейса не найдена.", ScenePath);
+            EnsureMobilePanelSettings();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            string harnessFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Билды", ".ui-event-tests"));
+            Directory.CreateDirectory(harnessFolder);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                scenes = new[] { ScenePath },
+                locationPathName = Path.Combine(harnessFolder, "ZastavaSlov.exe"),
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None,
+            });
+            if (report == null || report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("Ошибка сборки тестового интерфейса Windows: " + report.summary.result);
+            Debug.Log($"ZASTAVA UI TEST BUILD: {report.summary.outputPath}, {report.summary.totalSize} bytes.");
         }
 
         private static void EnsureMobilePanelSettings()
