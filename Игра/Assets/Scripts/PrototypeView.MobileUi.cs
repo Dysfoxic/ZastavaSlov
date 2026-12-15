@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -47,7 +48,7 @@ namespace Zastava
             private int visibleHandRow, readingIndex;
             private float cardsOffset;
             private PointerKind pointerKind;
-            private VisualElement pressedElement;
+            private VisualElement pressedElement, modalRoot, pressedButtonScope;
             private Tile pressedTile;
             private HandWordMatch pressedMatch;
             private PlayedWord pressedSpell;
@@ -55,6 +56,8 @@ namespace Zastava
             private bool pointerHeld, moved;
             private bool pointerCapturedByUi;
             private bool pointerEventsEnabled;
+            private bool modalPointerActive, modalPointerStartedInside;
+            private int lastPointerId = -1;
             private int suppressWorldClickFrame = -1;
             private VisualElement expandedCard;
             private HandWordMatch expandedMatch;
@@ -97,6 +100,7 @@ namespace Zastava
                 document.sortingOrder = 10;
                 uiObject.SetActive(true);
                 root = document.rootVisualElement;
+                root.focusable = true;
                 root.name = "mobile-root";
                 root.pickingMode = PickingMode.Ignore;
                 root.style.position = Position.Relative;
@@ -151,11 +155,20 @@ namespace Zastava
 
             private void RegisterPointerEvents()
             {
+                root.RegisterCallback<KeyDownEvent>(evt =>
+                {
+                    if (evt.keyCode != KeyCode.Escape || owner.battle == null || owner.menu) return;
+                    owner.HandleMobileEscape();
+                    owner.mobileEscapeHandledFrame = Time.frameCount;
+                    evt.StopImmediatePropagation();
+                }, TrickleDown.TrickleDown);
                 root.RegisterCallback<PointerDownEvent>(evt =>
                 {
                     if (evt.button != 0) return;
+                    lastPointerId = evt.pointerId;
+                    root.Focus();
                     BeginPointer(evt.position);
-                    if (pointerKind != PointerKind.None && overlay.style.display != DisplayStyle.Flex)
+                    if (pointerKind != PointerKind.None)
                         root.CapturePointer(evt.pointerId);
                 }, TrickleDown.TrickleDown);
                 root.RegisterCallback<PointerMoveEvent>(evt =>
@@ -568,6 +581,7 @@ namespace Zastava
                 RemoveBindingsWithin(overlay);
                 expandedCard = null;
                 expandedMatch = null;
+                modalRoot = null;
                 highlightedTiles.Clear();
                 modalIsLetterShop = false;
                 overlay.Clear();
@@ -578,6 +592,8 @@ namespace Zastava
             public void Tick(BattleLayout current, Rect safeArea)
             {
                 if (owner.battle == null) return;
+                if (root.panel != null && root.panel.focusController.focusedElement == null)
+                    root.Focus();
                 if (!Mathf.Approximately(settings.scale, current.Scale))
                     settings.scale = current.Scale;
                 SetLayout(current, safeArea);
@@ -948,13 +964,22 @@ namespace Zastava
                     stone.style.borderRightColor = highlighted ? Amber : (Color)new Color32(169, 161, 144, 255);
                     if (highlighted)
                         stone.style.backgroundColor = (Color)new Color32(242, 228, 185, 255);
-                    var glyph = Label(stone, "letter-glyph", tileData.Letter.ToString(), Mathf.Clamp(Mathf.RoundToInt(tile * 0.53f), 18, 26), Ink, true);
+                    var glyph = Label(stone, "letter-glyph", tileData.Letter.ToString(), Mathf.Clamp(Mathf.RoundToInt(tile * 0.5f), 18, 26), Ink, true);
                     glyph.style.position = Position.Absolute;
-                    SetRect(glyph, new Rect(0, 0, tile, tile - 13));
-                    var priceAndUpgrade = Label(stone, "letter-price-and-upgrade",
-                        MobileUiGeometry.LetterCostText(owner.catalog.Price(tileData.Letter), owner.battle.LetterBonus(tileData.Letter)),
-                        9, (Color)new Color32(65, 57, 43, 255), true);
-                    SetRect(priceAndUpgrade, new Rect(1, tile - 14, tile - 2, 13));
+                    SetRect(glyph, new Rect(0, 0, tile, tile - 17));
+                    var baseCost = Label(stone, "letter-base-cost",
+                        MobileUiGeometry.LetterBaseCostText(owner.catalog.Price(tileData.Letter)),
+                        11, (Color)new Color32(65, 57, 43, 255), true);
+                    baseCost.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    SetRect(baseCost, new Rect(tile * 0.05f, tile - 18, tile * 0.45f, 15));
+                    var upgrade = Label(stone, "letter-upgrade-bonus",
+                        MobileUiGeometry.LetterUpgradeText(owner.battle.LetterBonus(tileData.Letter)), 10, Ink, true);
+                    upgrade.style.backgroundColor = Amber;
+                    upgrade.style.borderTopLeftRadius = 5;
+                    upgrade.style.borderTopRightRadius = 5;
+                    upgrade.style.borderBottomLeftRadius = 5;
+                    upgrade.style.borderBottomRightRadius = 5;
+                    SetRect(upgrade, new Rect(tile * 0.53f, tile - 18, tile * 0.43f, 15));
                     handViewport.Add(stone);
                     tileViews[tileData] = stone;
                 }
@@ -974,11 +999,8 @@ namespace Zastava
                 {
                     var spell = owner.battle.Spells[index];
                     var card = NewCard(spell.Word, spell.Reading, true);
-                    card.style.position = Position.Absolute;
-                    card.style.left = 8 + index * (width + 8);
-                    card.style.top = y;
-                    card.style.width = width;
-                    card.style.height = Mathf.Max(64, handViewport.resolvedStyle.height - 20);
+                    float height = Mathf.Max(64, layout.Dock.height - 20);
+                    SetRect(card, new Rect(8 + index * (width + 8), y, width, height));
                     handViewport.Add(card);
                     spellCards[card] = spell;
                 }
@@ -1111,7 +1133,9 @@ namespace Zastava
                 overlay.Clear();
                 overlay.style.display = DisplayStyle.Flex;
                 overlay.pickingMode = PickingMode.Position;
+                modalIsLetterShop = false;
                 var panel = AddPanel(overlay, "information-card", (Color)new Color32(232, 225, 201, 255));
+                modalRoot = panel;
                 float width = Mathf.Min(layout.Width - 24, 560);
                 float height = Mathf.Min(layout.Height - 44, 440);
                 SetRect(panel, new Rect((layout.Width - width) / 2, (layout.Height - height) / 2, width, height));
@@ -1139,6 +1163,7 @@ namespace Zastava
                 overlay.pickingMode = PickingMode.Ignore;
                 expandedCard = null;
                 expandedMatch = null;
+                modalRoot = null;
                 modalIsLetterShop = false;
                 if (hadExpandedCard && owner.battle != null)
                     RenderCardsAndTiles();
@@ -1151,9 +1176,11 @@ namespace Zastava
                 overlay.Clear();
                 overlay.style.display = DisplayStyle.Flex;
                 overlay.pickingMode = PickingMode.Position;
+                modalIsLetterShop = true;
                 float width = Mathf.Min(layout.Width - 20, 560);
                 float height = Mathf.Min(layout.Height - 28, 520);
                 var panel = AddPanel(overlay, "letter-shop-card", (Color)new Color32(232, 225, 201, 255));
+                modalRoot = panel;
                 SetRect(panel, new Rect((layout.Width - width) / 2, (layout.Height - height) / 2, width, height));
                 var title = Label(panel, "letter-shop-title", "Улучшение букв", 20, Ink, true);
                 SetRect(title, new Rect(12, 8, width - 64, 34));
@@ -1230,10 +1257,12 @@ namespace Zastava
                 readingIndex = 0;
                 expandedFrom = ToRootLocal(card.worldBound);
                 expandedCard = card;
+                modalIsLetterShop = false;
                 card.RemoveFromHierarchy();
                 overlay.style.display = DisplayStyle.Flex;
                 overlay.pickingMode = PickingMode.Position;
                 overlay.Add(card);
+                modalRoot = card;
                 card.style.position = Position.Absolute;
                 SetRect(card, expandedFrom);
                 var detail = card.Q<VisualElement>("card-detail");
@@ -1251,6 +1280,286 @@ namespace Zastava
                 if (matches.Count == 0) return false;
                 Expand(matches[0]);
                 return expandedCard != null;
+            }
+
+            public IEnumerator RunPointerEventRegression()
+            {
+                yield return null;
+                Require(pointerEventsEnabled && root.panel != null, "runtime UI Toolkit panel and pointer handlers are active");
+
+                SetInputTestHand("ДОЗОР");
+                foreach (char letter in "ДОЗОР") owner.battle.TypeLetter(letter);
+                var watch = owner.catalog.Find("ДОЗОР");
+                var towerCell = FindFreeTestCell();
+                Require(owner.battle.Build(watch, watch.readings.First(reading => reading.IsBuilding), towerCell),
+                    "test fixture tower can be built through the shared battle model");
+                var tower = owner.battle.At(towerCell);
+                owner.selected = tower;
+                yield return null;
+
+                TapButton("summary-button");
+                Require(HasModal && owner.selected == tower, "summary opens while the building inspector remains selected");
+                yield return null;
+                TapButton("inspector-close");
+                Require(HasModal && owner.selected == tower, "a modal blocks the inspector close button underneath it");
+                SendTap(new Vector2(2, 2));
+                Require(!HasModal && owner.selected == tower, "an actual click outside the modal dismisses only the modal");
+                yield return null;
+                TapButton("summary-button");
+                Require(HasModal, "summary can be reopened after an outside dismissal");
+                SendEscape();
+                Require(!HasModal && owner.selected == tower, "Escape closes the modal without activating the inspector");
+                yield return null;
+                TapButton("summary-button");
+                yield return null;
+                TapButton("info-close");
+                Require(!HasModal && owner.selected == tower, "the active modal owns its close button");
+                yield return null;
+
+                owner.selected = null;
+                UpdateStateLabels();
+                yield return null;
+                TapButton("letter-upgrade");
+                Require(HasModal && modalRoot != null && modalRoot.name == "letter-shop-card", "letter shop opens as the active modal");
+                SendTap(new Vector2(2, layout.Height - 2));
+                Require(!HasModal, "outside click dismisses the letter shop");
+                yield return null;
+                TapButton("letter-upgrade");
+                Require(HasModal, "letter shop can be reopened after dismissal");
+                SendEscape();
+                Require(!HasModal, "Escape dismisses the reopened letter shop");
+                yield return null;
+
+                SetInputTestHand("КОТЛЕСАМИРКОТЛЕСАМИРКОТЛЕСАМИР");
+                yield return null;
+                Require(owner.battle.Hand.Count == 30 && tileViews.Count == 14, "a 30-tile hand keeps all 14 visible slots at the original tile size");
+                Require(cardMatches.Count > 8, "long hand generates a scrollable word carousel");
+                float oldOffset = cardsOffset;
+                var firstCard = cardMatches.Keys.First();
+                SendDrag(firstCard.worldBound.center, firstCard.worldBound.center + new Vector2(-32, 2));
+                Require(cardsOffset > oldOffset && !HasModal, "a horizontal pointer gesture scrolls cards without opening one");
+                Require(lastPointerId < 0 || !root.HasPointerCapture(lastPointerId), "card scroll releases captured pointer on pointer-up");
+
+                TapButton("hand-down");
+                Require(visibleHandRow == 1 && tileViews.Count == 14
+                    && owner.battle.Hand.Skip(14).Take(7).Any(tileViews.ContainsKey), "hand scroll exposes additional tile instances");
+                yield return null;
+                TapButton("hand-up");
+                Require(visibleHandRow == 0, "hand scroll returns to the first row");
+                yield return null;
+                var beforeCancel = owner.battle.Hand.ToArray();
+                var firstTile = tileViews[beforeCancel[0]].worldBound.center;
+                var sixthTile = tileViews[beforeCancel[6]].worldBound.center;
+                SendDown(firstTile);
+                Require(lastPointerId >= 0 && root.HasPointerCapture(lastPointerId),
+                    $"tile gesture captures its pointer (point={firstTile}, kind={pointerKind}, id={lastPointerId})");
+                SendMove(sixthTile);
+                SendCancel(sixthTile);
+                Require((lastPointerId < 0 || !root.HasPointerCapture(lastPointerId))
+                    && owner.battle.Hand.SequenceEqual(beforeCancel), "pointer cancellation releases capture without reordering or consuming tiles");
+
+                SendDrag(firstTile, sixthTile);
+                Require(!owner.battle.Hand.SequenceEqual(beforeCancel)
+                    && owner.battle.Hand.Count == beforeCancel.Length
+                    && owner.battle.Hand.Distinct().Count() == beforeCancel.Length,
+                    "pointer drag reorders distinct tile instances exactly once");
+                yield return null;
+                yield return null;
+                TapButton("undo-reorder");
+                Require(owner.battle.Hand.SequenceEqual(beforeCancel), "UI undo restores the exact tile sequence");
+
+                SetInputTestHand("КОТЛЕСАМИР");
+                yield return null;
+                TapWordCard("КОТ");
+                Require(HasModal && expandedCard != null, "pointer tap opens the card through the UI Toolkit event route");
+                while (expanding) yield return null;
+                yield return null;
+                TapButton("detail-close");
+                Require(!HasModal, "expanded card closes through its own active close button");
+                yield return null;
+                TapWordCard("КОТ");
+                Require(HasModal, "closed card can be opened again");
+                SendEscape();
+                Require(!HasModal, "Escape closes the repeated card opening");
+                yield return null;
+
+                SetInputTestHand("МОСТ");
+                yield return null;
+                int oldStructureCount = owner.battle.Structures.Count;
+                int oldTileCount = owner.battle.Hand.Count;
+                var bridgeCell = FindFreeTestCell();
+                DragWordCard("МОСТ", owner.CellToPanel(bridgeCell));
+                Require(owner.battle.Structures.Count == oldStructureCount + 1
+                    && owner.battle.Hand.Count == oldTileCount - 4 && owner.battle.At(bridgeCell)?.Name == "МОСТ",
+                    "dragging a noun card onto the map builds once and consumes its exact tiles");
+                Require(lastPointerId < 0 || !root.HasPointerCapture(lastPointerId), "map drop releases pointer after leaving the source card");
+                yield return null;
+
+                SetInputTestHand("СТРЕЛЯЮЩАЯ");
+                yield return null;
+                var modMatch = FindMatch("СТРЕЛЯЮЩАЯ");
+                var modCard = PositionTestCard(modMatch);
+                yield return null;
+                SendDrag(modCard.worldBound.center, owner.CellToPanel(towerCell));
+                Require(owner.mobileModTarget == tower && owner.intent == Intent.ModSlot, "dragging a modifier onto a compatible tower opens its slot choices");
+                yield return null;
+                string slotName = FindButton("pending-mod-slot-0").name;
+                TapButton(slotName);
+                Require(tower.Mods.Any(mod => mod != null) && owner.battle.Hand.Count == 0,
+                    "a pointer click applies the modifier once through the existing battle simulation");
+                yield return null;
+
+                SetInputTestHand("ВЗРЫВАЯ");
+                yield return null;
+                var spellMatch = FindMatch("ВЗРЫВАЯ");
+                var spellCard = PositionTestCard(spellMatch);
+                yield return null;
+                Vector2 spellCardCenter = spellCard.worldBound.center;
+                Vector2 reservePoint = FindButton("spell-reserve").worldBound.center;
+                Require(!float.IsNaN(spellCardCenter.x) && !float.IsNaN(spellCardCenter.y)
+                    && !float.IsInfinity(spellCardCenter.x) && !float.IsInfinity(spellCardCenter.y)
+                    && !float.IsNaN(reservePoint.x) && !float.IsNaN(reservePoint.y)
+                    && !float.IsInfinity(reservePoint.x) && !float.IsInfinity(reservePoint.y),
+                    $"spell card and reserve have finite input bounds (card={spellCardCenter}, reserve={reservePoint})");
+                SendDrag(spellCardCenter, reservePoint);
+                Require(owner.battle.Spells.Count == 1 && owner.battle.Hand.Count == 0,
+                    "dragging a spell card into the reserve consumes it once");
+                yield return null;
+                TapButton("wave-button");
+                Require(owner.battle.Phase == Phase.Wave, "the pointer action starts the combat phase");
+                for (int index = 0; index < 180 && owner.battle.Enemies.Count == 0 && owner.battle.Phase == Phase.Wave; index++)
+                    owner.battle.Tick(Battle.StepSeconds);
+                for (int layoutFrame = 0; layoutFrame < 3; layoutFrame++) yield return null;
+                Require(owner.battle.Enemies.Count > 0 && spellCards.Count == 1, "combat renders the saved spell and an enemy target");
+                var spellEntry = spellCards.First();
+                var target = owner.battle.Enemies.First().Cell;
+                Require(!float.IsNaN(spellEntry.Key.worldBound.width) && spellEntry.Key.worldBound.width > 0,
+                    "combat spell card receives finite bounds from the current dock layout");
+                SendDrag(spellEntry.Key.worldBound.center, owner.CellToPanel(target));
+                Require(owner.battle.Spells.Count == 0, "dragging a reserved spell to a target casts it through the battle model");
+                Require(lastPointerId < 0 || !root.HasPointerCapture(lastPointerId), "spell cast releases pointer after leaving the source card");
+
+                Debug.Log("ZASTAVA UI EVENTS: PASS modal ownership/outside/Escape/reopen; pointer capture/up/cancel; card tap/drag/reserve; hand reorder/undo/scroll/30 tiles; modifier; spell cast; no duplicate action.");
+                Application.Quit();
+            }
+
+            private void SetInputTestHand(string letters)
+            {
+                if (letters.Any(letter => !owner.catalog.IsLetter(letter)))
+                    throw new InvalidOperationException("UI event fixture contains an unknown letter.");
+                owner.battle.Hand.Clear();
+                owner.battle.Draft.Clear();
+                owner.battle.Hand.AddRange(letters.Select(letter => new Tile(letter)));
+                owner.activeWord = null;
+                owner.mobileActionMatch = null;
+                owner.mobileModTarget = null;
+                owner.intent = Intent.None;
+                owner.selected = null;
+                visibleHandRow = 0;
+                cardsOffset = 0;
+                handRevision = -1;
+                RefreshWordsAndTiles();
+            }
+
+            private Vector2Int FindFreeTestCell()
+            {
+                for (int y = 0; y < Battle.Height; y++)
+                    for (int x = 0; x < Battle.Width; x++)
+                    {
+                        var cell = new Vector2Int(x, y);
+                        if (owner.battle.CanPlace(cell)) return cell;
+                    }
+                throw new InvalidOperationException("UI event fixture has no free cell.");
+            }
+
+            private HandWordMatch FindMatch(string word) => matches.FirstOrDefault(match => match.Word.word == word)
+                ?? throw new InvalidOperationException("UI event fixture did not recognize " + word + ".");
+
+            private VisualElement PositionTestCard(HandWordMatch match)
+            {
+                var card = cardMatches.FirstOrDefault(entry => entry.Value == match).Key;
+                if (card == null) throw new InvalidOperationException("UI event fixture has no card for " + match.Word.word + ".");
+                int index = matches.FindIndex(entry => entry.Key == match.Key);
+                float viewport = Mathf.Min(layout.Width, 720);
+                cardsOffset = Mathf.Clamp(index * BattleLayout.MobileCardPitch, 0,
+                    MobileUiGeometry.HorizontalScrollMax(matches.Count, viewport, BattleLayout.MobileCardPitch));
+                PositionCards(layout, viewport, (layout.Width - viewport) / 2);
+                return card;
+            }
+
+            private void TapWordCard(string word)
+            {
+                var card = PositionTestCard(FindMatch(word));
+                SendTap(card.worldBound.center);
+            }
+
+            private void DragWordCard(string word, Vector2 destination)
+            {
+                var card = PositionTestCard(FindMatch(word));
+                SendDrag(card.worldBound.center, destination);
+            }
+
+            private void TapButton(string name)
+            {
+                var button = buttons.FirstOrDefault(element => element.name == name && IsVisibleInHierarchy(element));
+                if (button == null) throw new InvalidOperationException("UI event regression cannot find active button " + name + ".");
+                SendTap(button.worldBound.center);
+            }
+
+            private void SendTap(Vector2 point)
+            {
+                SendDown(point);
+                Require(lastPointerId >= 0 && root.HasPointerCapture(lastPointerId),
+                    $"pointer down acquires UI Toolkit capture (point={point}, kind={pointerKind}, button={pressedElement?.name}, id={lastPointerId})");
+                SendUp(point);
+                Require(lastPointerId < 0 || !root.HasPointerCapture(lastPointerId), "pointer up releases UI Toolkit capture");
+            }
+
+            private void SendDrag(Vector2 from, Vector2 to)
+            {
+                SendDown(from);
+                Require(lastPointerId >= 0 && root.HasPointerCapture(lastPointerId),
+                    $"drag acquires UI Toolkit capture (from={from}, kind={pointerKind}, match={pressedMatch?.Word.word}, modal={modalRoot?.name}, inspector={owner.selected?.Name})");
+                SendMove(to);
+                SendUp(to);
+                Require(lastPointerId < 0 || !root.HasPointerCapture(lastPointerId), "drag releases UI Toolkit capture");
+            }
+
+            private void SendDown(Vector2 point)
+            {
+                using (var evt = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = point, button = 0, clickCount = 1 }))
+                    root.SendEvent(evt);
+            }
+
+            private void SendMove(Vector2 point)
+            {
+                using (var evt = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseDrag, mousePosition = point, button = 0 }))
+                    root.SendEvent(evt);
+            }
+
+            private void SendUp(Vector2 point)
+            {
+                using (var evt = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = point, button = 0, clickCount = 1 }))
+                    root.SendEvent(evt);
+            }
+
+            private void SendCancel(Vector2 point)
+            {
+                using (var source = PointerMoveEvent.GetPooled(new Event { type = EventType.MouseDrag, mousePosition = point, button = 0 }))
+                using (var evt = PointerCancelEvent.GetPooled(source))
+                    root.SendEvent(evt);
+            }
+
+            private void SendEscape()
+            {
+                using (var evt = KeyDownEvent.GetPooled('\0', KeyCode.Escape, EventModifiers.None))
+                    root.SendEvent(evt);
+            }
+
+            private static void Require(bool condition, string assertion)
+            {
+                if (!condition)
+                    throw new InvalidOperationException("UI Toolkit event regression failed: " + assertion);
             }
 
             public string DescribeForCapture() =>
@@ -1272,6 +1581,7 @@ namespace Zastava
                 {
                     if (!modalIsLetterShop)
                         overlay.style.display = DisplayStyle.None;
+                    modalRoot = null;
                     return;
                 }
                 RemoveBindingsWithin(expandedCard);
@@ -1285,6 +1595,7 @@ namespace Zastava
                 overlay.style.display = DisplayStyle.None;
                 overlay.pickingMode = PickingMode.Ignore;
                 overlay.Clear();
+                modalRoot = null;
                 RenderCardsAndTiles();
             }
 
@@ -1382,6 +1693,8 @@ namespace Zastava
             {
                 pointerHeld = true;
                 pointerCapturedByUi = false;
+                modalPointerActive = false;
+                modalPointerStartedInside = false;
                 moved = false;
                 pressPoint = lastPoint = point;
                 pressedElement = null;
@@ -1389,24 +1702,27 @@ namespace Zastava
                 pressedMatch = null;
                 pressedSpell = null;
                 pointerKind = PointerKind.None;
-                if (owner.selected != null && inspector.worldBound.Contains(point))
+                pressedButtonScope = null;
+                if (HasModal)
                 {
-                    pressedElement = FindButtonAt(point);
-                    if (pressedElement != null)
-                    {
-                        pointerKind = PointerKind.Button;
-                        pointerCapturedByUi = true;
-                    }
-                    return;
-                }
-                if (overlay.style.display == DisplayStyle.Flex)
-                {
-                    pressedElement = FindButtonAt(point);
-                    pointerKind = pressedElement == null ? PointerKind.Button : PointerKind.Button;
+                    modalPointerActive = true;
+                    modalPointerStartedInside = IsModalContentPoint(point);
+                    pressedButtonScope = modalRoot;
+                    pressedElement = FindButtonAt(point, modalRoot);
+                    pointerKind = PointerKind.Button;
                     pointerCapturedByUi = true;
                     return;
                 }
-                pressedElement = FindButtonAt(point);
+                if (owner.selected != null && IsPointVisibleWithin(inspector, point))
+                {
+                    pressedButtonScope = inspector;
+                    pressedElement = FindButtonAt(point, inspector);
+                    pointerKind = PointerKind.Button;
+                    pointerCapturedByUi = true;
+                    return;
+                }
+                pressedButtonScope = contentRoot;
+                pressedElement = FindButtonAt(point, contentRoot);
                 if (pressedElement != null)
                 {
                     pointerKind = PointerKind.Button;
@@ -1453,10 +1769,11 @@ namespace Zastava
                 }
             }
 
-            private VisualElement FindButtonAt(Vector2 point)
+            private VisualElement FindButtonAt(Vector2 point, VisualElement scope)
             {
+                if (scope == null) return null;
                 for (int index = buttons.Count - 1; index >= 0; index--)
-                    if (IsPointVisibleWithin(buttons[index], point))
+                    if (IsWithin(buttons[index], scope) && IsPointVisibleWithin(buttons[index], point))
                         return buttons[index];
                 return null;
             }
@@ -1556,9 +1873,20 @@ namespace Zastava
                 if (pointerCapturedByUi)
                     suppressWorldClickFrame = Time.frameCount;
                 dragGhost.style.display = DisplayStyle.None;
+                if (modalPointerActive)
+                {
+                    if (!moved && !modalPointerStartedInside && !IsModalContentPoint(point))
+                        CloseModal();
+                    else if (pressedElement != null && FindButtonAt(point, modalRoot) == pressedElement
+                        && actions.TryGetValue(pressedElement, out var modalAction))
+                        modalAction?.Invoke();
+                    ResetPointerState();
+                    return;
+                }
                 if (pointerKind == PointerKind.Button && pressedElement != null)
                 {
-                    if (FindButtonAt(point) == pressedElement && actions.TryGetValue(pressedElement, out var action))
+                    if (FindButtonAt(point, pressedButtonScope) == pressedElement
+                        && actions.TryGetValue(pressedElement, out var action))
                         action?.Invoke();
                 }
                 else if (pointerKind == PointerKind.Tile && moved && pressedTile != null && handViewport.worldBound.Contains(point))
@@ -1584,11 +1912,19 @@ namespace Zastava
                     else if (!moved)
                         owner.ArmMobileSpell(pressedSpell);
                 }
-                else if (overlay.style.display == DisplayStyle.Flex && expandedCard != null
-                    && !expandedCard.worldBound.Contains(point) && pressedElement == null)
-                    HideExpanded(true);
+                ResetPointerState();
+            }
+
+            private bool IsModalContentPoint(Vector2 point) => modalRoot != null
+                && IsPointVisibleWithin(modalRoot, point);
+
+            private void ResetPointerState()
+            {
                 pointerKind = PointerKind.None;
                 pointerCapturedByUi = false;
+                modalPointerActive = false;
+                modalPointerStartedInside = false;
+                pressedButtonScope = null;
                 owner.mobileDragMatch = null;
                 owner.mobileHoveredCell = null;
                 if (expandedMatch == null) Highlight(null);
@@ -1605,15 +1941,7 @@ namespace Zastava
                 if (pointerCapturedByUi)
                     suppressWorldClickFrame = Time.frameCount;
                 dragGhost.style.display = DisplayStyle.None;
-                pointerKind = PointerKind.None;
-                pointerCapturedByUi = false;
-                owner.mobileDragMatch = null;
-                owner.mobileHoveredCell = null;
-                if (expandedMatch == null) Highlight(null);
-                pressedElement = null;
-                pressedTile = null;
-                pressedMatch = null;
-                pressedSpell = null;
+                ResetPointerState();
             }
 
             private int FindNearestTileIndex(Vector2 point)
@@ -1837,7 +2165,8 @@ namespace Zastava
 
     internal static class MobileUiGeometry
     {
-        public static string LetterCostText(int basePrice, int upgradeBonus) => $"Б{basePrice} +{upgradeBonus}";
+        public static string LetterBaseCostText(int basePrice) => basePrice + "◆";
+        public static string LetterUpgradeText(int upgradeBonus) => "+" + upgradeBonus;
 
         public static float HorizontalScrollMax(int itemCount, float viewportWidth, float pitch) =>
             Mathf.Max(0, itemCount * pitch + 32 - viewportWidth);

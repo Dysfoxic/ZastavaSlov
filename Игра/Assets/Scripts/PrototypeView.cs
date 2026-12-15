@@ -58,6 +58,7 @@ namespace Zastava
         private string capturePath;
         private bool captureExpandedCard;
         private bool captureKeepOpen;
+        private int mobileEscapeHandledFrame = -1;
 
         private void Awake()
         {
@@ -136,6 +137,12 @@ namespace Zastava
                         Debug.Log($"ZASTAVA TEST HAND: {hand}");
                     }
                 }
+            }
+            if (Array.IndexOf(args, "-zastava-ui-event-tests") >= 0 && capturePath == null)
+            {
+                Application.runInBackground = true;
+                StartBattle(true);
+                StartCoroutine(mobileHud.RunPointerEventRegression());
             }
         }
 
@@ -258,17 +265,9 @@ namespace Zastava
             UpdateMobileHud(Screen.safeArea);
             if (captureExpandedCard && captureStage == 0 && mobileHud != null)
                 captureExpandedCard = !mobileHud.ExpandFirstCardForCapture();
-            if (!legacyUi && battle != null && !menu && Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (mobileHud != null && mobileHud.HasModal)
-                    mobileHud.CloseModal();
-                else if (mobileActionMatch != null || intent != Intent.None)
-                    CancelMobileAction();
-                else if (battle.Phase == Phase.Wave)
-                    paused = !paused;
-                else
-                    selected = null;
-            }
+            if (!legacyUi && battle != null && !menu && Input.GetKeyDown(KeyCode.Escape)
+                && mobileEscapeHandledFrame != Time.frameCount)
+                HandleMobileEscape();
             if (battle != null && !menu && !restartPrompt && !paused)
             {
                 stepClock += Mathf.Min(0.10f, Time.unscaledDeltaTime) * speed;
@@ -298,6 +297,18 @@ namespace Zastava
                 if (captureStage == 105 && !captureKeepOpen)
                     Application.Quit();
             }
+        }
+
+        private void HandleMobileEscape()
+        {
+            if (mobileHud != null && mobileHud.HasModal)
+                mobileHud.CloseModal();
+            else if (mobileActionMatch != null || intent != Intent.None)
+                CancelMobileAction();
+            else if (battle.Phase == Phase.Wave)
+                paused = !paused;
+            else
+                selected = null;
         }
 
         private void OnGUI()

@@ -13,7 +13,7 @@ namespace Zastava
     public static class PrototypeBuild
     {
         private const string ScenePath = "Assets/Scenes/Outpost.unity";
-        private const string Version = "0.7.0-alpha.3";
+        private const string Version = "0.7.0-alpha.4";
 
         [MenuItem("Застава слов/Проверить прототип")]
         public static void Verify()
@@ -595,8 +595,9 @@ namespace Zastava
             Check(MobileUiGeometry.HorizontalScrollMax(3, 360, BattleLayout.MobileCardPitch) <= 8
                 && MobileUiGeometry.HorizontalScrollMax(40, 360, BattleLayout.MobileCardPitch) > 4000,
                 "Горизонтальная карусель сохраняет доступ к длинному списку карточек");
-            Check(MobileUiGeometry.LetterCostText(3, 2) == "Б3 +2",
-                "На каждой плитке отдельно показываются базовая стоимость и улучшение");
+            Check(MobileUiGeometry.LetterBaseCostText(3) == "3◆"
+                && MobileUiGeometry.LetterUpgradeText(2) == "+2",
+                "Цена и бонус плитки различимы и отображаются отдельно");
             Check(MobileGrammarText.Format("NOUN,anim,masc sing,nomn")
                 == "существительное, одушевлённое, мужской род, единственное число, именительный падеж",
                 "Грамматические характеристики переводятся в понятные русские подписи");
